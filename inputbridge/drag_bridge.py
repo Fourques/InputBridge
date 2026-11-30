@@ -5,6 +5,7 @@ import sys
 import time
 
 from PySide6.QtCore import QObject, QProcess, Qt, QTimer, Signal
+from PySide6.QtGui import QCursor
 
 from .drag_native import LinuxDrag, MacDrag
 from .drag_transfer import DestinationUnconfirmed, commit_direct_items, commit_native_destination, drop_rows
@@ -34,6 +35,24 @@ class DragBridge(QObject):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(25)
+        self.feedback_timer = QTimer(self)
+        self.feedback_timer.timeout.connect(self.update_drop_feedback)
+
+    def track_drop_feedback(self, entry):
+        if entry['record']['manifest']['total_bytes'] >= 32 * 1024**2:
+            entry.setdefault('feedback_position', QCursor.pos())
+            if not self.feedback_timer.isActive():
+                self.feedback_timer.start(160)
+
+    def update_drop_feedback(self):
+        for drag_id, entry in reversed(self.incoming.items()):
+            total = entry['record']['manifest']['total_bytes']
+            position = entry.get('feedback_position')
+            if position is not None and not entry['record']['cancel'].is_set():
+                self.window.drop_progress.update_drop(drag_id, position, entry['received'], total,
+                                                      entry['future'].done())
+                return
+        self.feedback_timer.stop()
 
     def watch(self, future, callback):
         future.add_done_callback(lambda result: self.future_ready.emit(result, callback))
@@ -126,6 +145,8 @@ class DragBridge(QObject):
             self.stop()
 
     def stop(self, *_):
+        self.feedback_timer.stop()
+        self.window.drop_progress.reset()
         if self.context and self.engine.process.state() == QProcess.Running:
             try:
                 self.engine.arm_file_drag(False)
@@ -361,10 +382,12 @@ class DragBridge(QObject):
             self.cleanup(drag_id)
             return
         manifest = record['manifest']
-        entry = {'record': record, 'results': {}, 'requested': set(), 'settle': 0,
+        entry = {'record': record, 'results': {}, 'requested': set(), 'settle': 0, 'received': 0,
                  'activity': time.monotonic()}
 
-        def progress(*_):
+        def progress(done=None, _total=None):
+            if done is not None:
+                entry['received'] = done
             entry['activity'] = time.monotonic()
 
         entry['progress'] = progress
@@ -423,6 +446,7 @@ class DragBridge(QObject):
                     self.window.transfer_title.setText('拖放已取消')
                 else:
                     self.window.transfer_title.setText('已放下')
+                    self.track_drop_feedback(entry)
                 self.clear_context(drag_id)
                 entry['ended'] = True
                 if isinstance(self.native, MacDrag):
@@ -444,6 +468,7 @@ class DragBridge(QObject):
             raise TransferError('拖放已取消')
         entry['saving'] = True
         entry['move_target'] = True
+        self.track_drop_feedback(entry)
         entry['progress']()
 
         def write():
@@ -470,6 +495,7 @@ class DragBridge(QObject):
             return
         if index in entry['requested']:
             return
+        self.track_drop_feedback(entry)
         entry['requested'].add(index)
         # Destination came from our child helper's NSFilePromiseProvider callback.
         destination = event['path']

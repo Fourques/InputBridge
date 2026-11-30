@@ -6,13 +6,14 @@ from pathlib import Path
 import threading
 import time
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 os.environ['QT_QPA_PLATFORM'] = 'offscreen'
 from PySide6.QtWidgets import QApplication
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtGui import QImage
 from inputbridge.drag_bridge import DragBridge
+from inputbridge.desktop import DropProgress, app_icon, icon_pixmap
 from inputbridge.drag_native import LazyFiles, LinuxDrag, drag_pixmap, wait_for_result
 from inputbridge.files import TransferError
 from inputbridge.engine import screen_name
@@ -50,6 +51,35 @@ class NativeDragTests(unittest.TestCase):
         with self.assertRaises(TransferError):
             wait_for_result(Future(), cancel=cancel, idle_timeout=.06)
         self.assertTrue(cancel.is_set())
+
+    def test_drop_progress_is_passive_and_displays_receive_save_and_result(self):
+        progress = DropProgress()
+        self.assertTrue(progress.windowFlags() & Qt.WindowTransparentForInput)
+        self.assertTrue(progress.windowFlags() & Qt.WindowDoesNotAcceptFocus)
+        try:
+            progress.update_drop('test', QPoint(50, 50), 39, 100, False)
+            self.assertEqual(progress.title.text(), '正在接收 · 39%')
+            self.assertEqual(progress.bar.value(), 39)
+            progress.update_drop('test', QPoint(50, 50), 100, 100, True)
+            self.assertEqual(progress.title.text(), '正在保存')
+            self.assertEqual(progress.bar.maximum(), 0)
+            progress.finish('test', [{'destination': 'saved'}])
+            self.assertEqual(progress.title.text(), '已保存')
+        finally:
+            progress.reset()
+        self.assertFalse(progress.isVisible())
+
+    def test_linux_tray_icon_has_visible_dark_and_light_pixels_at_16px(self):
+        with patch('inputbridge.desktop.sys.platform', 'linux'):
+            self.assertFalse(app_icon(16, tray=True).isMask())
+        with patch('inputbridge.desktop.sys.platform', 'darwin'):
+            self.assertTrue(app_icon(16, tray=True).isMask())
+        image = icon_pixmap(16, light_tile=True).toImage()
+        self.assertEqual(image.pixelColor(0, 0).alpha(), 0)
+        opaque = [image.pixelColor(x, y).red() for y in range(16) for x in range(16)
+                  if image.pixelColor(x, y).alpha()==255]
+        self.assertIn(255, opaque)
+        self.assertLess(min(opaque), 45)
 
     def test_fast_release_cancels_before_injecting_a_new_target_press(self):
         endpoint = LinuxDrag()

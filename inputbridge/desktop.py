@@ -6,8 +6,8 @@ import queue
 import subprocess
 import sys
 
-from PySide6.QtCore import Qt, QTimer, QSize, QEvent, QObject, Signal
-from PySide6.QtGui import QAction, QColor, QFont, QIcon, QKeySequence, QPainter, QPen, QPixmap
+from PySide6.QtCore import Qt, QTimer, QSize, QEvent, QObject, QRectF, Signal
+from PySide6.QtGui import QAction, QColor, QCursor, QFont, QIcon, QKeySequence, QPainter, QPen, QPixmap
 from PySide6.QtNetwork import QNetworkInterface, QAbstractSocket
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QFrame, QHBoxLayout,
     QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
@@ -57,24 +57,37 @@ def label(text, role=None):
     return widget
 
 
-def app_icon(size=64, tray=False):
+def icon_pixmap(size, *, template=False, light_tile=False):
     pixmap = QPixmap(size, size)
     pixmap.fill(Qt.transparent)
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.Antialiasing)
-    if not tray:
-        painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor("#000000"))
-        painter.drawRoundedRect(0, 0, size, size, size * .25, size * .25)
-    painter.setPen(QPen(QColor("#000000" if tray else "#ffffff"), max(1.5, size * .035)))
+    painter.scale(size / 64, size / 64)
+    if not template:
+        painter.setPen(QPen(QColor('#171717'), 3) if light_tile else Qt.NoPen)
+        painter.setBrush(QColor('#ffffff' if light_tile else '#171717'))
+        painter.drawRoundedRect(QRectF(4, 4, 56, 56), 14, 14)
+    pen = QPen(QColor('#171717' if template or light_tile else '#ffffff'), 4.5)
+    pen.setCapStyle(Qt.RoundCap)
+    painter.setPen(pen)
     painter.setBrush(Qt.NoBrush)
-    painter.drawRoundedRect(int(size*.17), int(size*.25), int(size*.32), int(size*.36), 2, 2)
-    painter.drawRoundedRect(int(size*.53), int(size*.37), int(size*.29), int(size*.32), 2, 2)
-    painter.drawLine(int(size*.35), int(size*.74), int(size*.67), int(size*.74))
+    painter.drawRoundedRect(QRectF(13, 18, 15, 19), 3, 3)
+    painter.drawRoundedRect(QRectF(36, 18, 15, 19), 3, 3)
+    painter.drawLine(28, 27, 36, 27)
+    painter.drawLine(20, 37, 20, 45)
+    painter.drawLine(44, 37, 44, 45)
+    painter.drawLine(16, 45, 24, 45)
+    painter.drawLine(40, 45, 48, 45)
     painter.end()
-    icon = QIcon(pixmap)
-    if tray:
-        icon.setIsMask(True)
+    return pixmap
+
+
+def app_icon(size=64, tray=False):
+    template = tray and sys.platform == 'darwin'
+    icon = QIcon()
+    for pixels in sorted({16, 20, 24, 32, 48, 64, size}):
+        icon.addPixmap(icon_pixmap(pixels, template=template, light_tile=tray and not template))
+    icon.setIsMask(template)
     return icon
 
 
@@ -180,6 +193,61 @@ class Switch(QCheckBox):
         painter.end()
 
 
+class DropProgress(QWidget):
+    def __init__(self):
+        super().__init__(None, Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint |
+                         Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.setObjectName('dropProgress')
+        self.setStyleSheet('QWidget#dropProgress { background: #ffffff; border: 1px solid #808080; }')
+        self.setFixedWidth(208)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 8, 12, 8)
+        layout.setSpacing(5)
+        self.title = label('')
+        self.bar = QProgressBar()
+        self.bar.setTextVisible(False)
+        self.bar.setFixedHeight(3)
+        layout.addWidget(self.title)
+        layout.addWidget(self.bar)
+        self.drag_id = None
+        self.dismiss = QTimer(self)
+        self.dismiss.setSingleShot(True)
+        self.dismiss.timeout.connect(self.reset)
+
+    def update_drop(self, drag_id, position, done, total, saving):
+        if self.drag_id != drag_id:
+            self.reset()
+            self.drag_id = drag_id
+        percent = min(99, 100 * done // max(1, total))
+        self.title.setText('正在保存' if saving else f'正在接收 · {percent}%')
+        self.bar.setRange(0, 0 if saving else 100)
+        if not saving:
+            self.bar.setValue(percent)
+        if not self.isVisible():
+            screen = QApplication.screenAt(position) or QApplication.primaryScreen()
+            self.adjustSize()
+            area = screen.availableGeometry()
+            self.move(area.right() - self.width() - 16, area.bottom() - self.height() - 16)
+            self.show()
+
+    def finish(self, drag_id, rows):
+        if self.drag_id != drag_id or not self.isVisible():
+            return
+        saved = sum(row['destination'] == 'saved' for row in rows)
+        self.title.setText('已保存' if saved == len(rows) else f'已保存 {saved}/{len(rows)} 项'
+                           if saved else '落盘未确认')
+        self.bar.setRange(0, 100)
+        self.bar.setValue(100 * saved // max(1, len(rows)))
+        self.dismiss.start(3000)
+
+    def reset(self):
+        self.dismiss.stop()
+        self.drag_id = None
+        self.hide()
+
+
 class Window(QMainWindow):
     events_ready = Signal()
     def __init__(self, service, clipboard_enabled=True):
@@ -188,6 +256,7 @@ class Window(QMainWindow):
         self.quit_filter = QuitFilter(self)
         QApplication.instance().installEventFilter(self.quit_filter)
         self.service = service
+        self.drop_progress = DropProgress()
         self.engine = InputEngine(service, self)
         self.engine.status_changed.connect(self.set_input_status)
         self.clipboard = FileClipboard(QApplication.clipboard(), self) if clipboard_enabled else None
@@ -394,6 +463,7 @@ class Window(QMainWindow):
         if update and self.drop_result_id != drag_id:
             return
         self.drop_result_id, self.drop_result_rows = drag_id, rows
+        self.drop_progress.finish(drag_id, rows)
         saved = sum(row['destination'] == 'saved' for row in rows)
         moved = sum(row['source'] == 'moved' for row in rows)
         unresolved = sum(row['source'] in ('unknown', 'recovery') for row in rows)
@@ -520,6 +590,7 @@ class Window(QMainWindow):
         self.quitting = True
         self.service.event_wakeup = None
         self.drag.stop()
+        self.drop_progress.close()
         self.engine.stop()
         self.tray.hide()
         QApplication.quit()
