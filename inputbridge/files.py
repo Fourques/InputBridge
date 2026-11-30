@@ -48,7 +48,7 @@ def valid_path(value):
 
 
 def stamp(info):
-    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns)
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, stat.S_IMODE(info.st_mode))
 
 
 @dataclass
@@ -134,7 +134,8 @@ def build_offer(paths, cancel=None):
                     digest.update(chunk)
                 if stamp(os.fstat(handle.fileno())) != stamp(before):
                     raise TransferError("源文件在准备期间发生变化")
-            item.update(kind="file", size=info.st_size, sha256=digest.hexdigest())
+            item.update(kind="file", size=info.st_size, sha256=digest.hexdigest(),
+                        executable=os.name != "nt" and bool(info.st_mode & stat.S_IXUSR))
             entries.append(item)
             sources[item["id"]] = str(path)
             stamps[item["id"]] = stamp(info)
@@ -188,6 +189,8 @@ def validate_manifest(data):
             size = entry.get("size")
             if type(size) is not int or size < 0 or not re.fullmatch(r"[0-9a-f]{64}", str(entry.get("sha256", ""))):
                 raise TransferError("文件大小或校验值不合法")
+            if "executable" in entry and type(entry["executable"]) is not bool:
+                raise TransferError("文件权限标记不合法")
             total += size
         elif kind != "directory":
             raise TransferError("文件类型不支持")
@@ -240,6 +243,8 @@ def receive_offer(manifest, fetch_file, cache, cancel=None, progress=None):
                 if written != entry["size"] or digest.hexdigest() != entry["sha256"]:
                     raise TransferError("文件不完整或校验不一致，未发布到剪贴板")
                 handle.flush()
+                if os.name != "nt" and entry.get("executable", False):
+                    os.fchmod(handle.fileno(), 0o700)
                 os.fsync(handle.fileno())
         check_cancel(cancel)
         staging.rename(completed)

@@ -16,7 +16,7 @@ import threading
 import time
 import uuid
 
-from .files import ID, TransferError, build_offer, check_cancel, receive_offer, stamp, validate_manifest
+from .files import CHUNK, ID, TransferError, build_offer, check_cancel, receive_offer, stamp, validate_manifest
 from .security import PinnedConnection, request_json
 
 
@@ -118,7 +118,8 @@ class DragTransfers:
             outgoing = self.outgoing.get(drag_id)
             incoming = self.incoming.get(drag_id)
             if action == 'commit-move':
-                return self.commit_move(sender, drag_id, data.get('offer'), outgoing)
+                return self.commit_move(sender, drag_id, data.get('offer'), outgoing,
+                                        data.get('preserved_executable') is True)
             if action == 'return-up' and outgoing is None:
                 # The native drag can finish before the physical release reaches this peer.
                 return
@@ -151,7 +152,7 @@ class DragTransfers:
                     raise DragProtocolError('unknown-action', '未知拖放操作')
         self.service.emit('drag-' + action, drag_id=drag_id, peer_id=sender)
 
-    def commit_move(self, sender, drag_id, offer_id, outgoing):
+    def commit_move(self, sender, drag_id, offer_id, outgoing, preserved_executable=False):
         # The caller holds the service lock. Only a source gesture that actually crossed
         # may be retired, and only by the paired receiver that owns that transfer.
         if not isinstance(offer_id, str) or not ID.fullmatch(offer_id):
@@ -169,6 +170,10 @@ class DragTransfers:
             completed = next((key for key, status in self.move_receipts.items() if status != 'pending'), None)
             if completed:
                 self.move_receipts.pop(completed)
+        if not preserved_executable and any(e.get('executable') for e in offer.manifest['entries']):
+            self.move_receipts[receipt] = 'retained'
+            self.service.emit('drag-source-retained', drag_id=drag_id, peer_id=sender)
+            return {'status': 'retained'}
         self.move_receipts[receipt] = 'pending'
         self.service.work_pool.submit(self.retire_move, receipt, offer)
         return {'status': 'pending'}
@@ -189,7 +194,7 @@ class DragTransfers:
 
     def confirm_move(self, peer_id, drag_id, offer_id):
         deadline = time.monotonic() + 30
-        data = {'id': drag_id, 'offer': offer_id}
+        data = {'id': drag_id, 'offer': offer_id, 'preserved_executable': True}
         while time.monotonic() < deadline:
             try:
                 reply = self.send(peer_id, 'commit-move', data)
@@ -329,16 +334,27 @@ def commit_native_destination(source, destination, cache_root, cancel=None):
     check_cancel(cancel)
     folder = Path(tempfile.mkdtemp(prefix='.inputbridge-', dir=parent))
     staged = folder / 'payload'
+
+    def copy_file(src, dest):
+        with open(src, 'rb') as reader, open(dest, 'xb') as writer:
+            while True:
+                check_cancel(cancel)
+                chunk = reader.read(CHUNK)
+                if not chunk:
+                    break
+                writer.write(chunk)
+            writer.flush()
+            shutil.copystat(src, dest)
+            os.fsync(writer.fileno())
+
     try:
         if source.is_dir():
-            shutil.copytree(source, staged)
-            for directory, _, names in os.walk(staged, topdown=False):
-                for name in names:
-                    sync_path(Path(directory) / name)
+            shutil.copytree(source, staged, copy_function=copy_file)
+            for directory, _, _ in os.walk(staged, topdown=False):
+                check_cancel(cancel)
                 sync_path(directory)
         else:
-            shutil.copy2(source, staged)
-            sync_path(staged)
+            copy_file(source, staged)
         check_cancel(cancel)
         rename_exclusive(staged, target)
         sync_path(parent)

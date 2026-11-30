@@ -164,8 +164,8 @@ class InputSettings(QDialog):
         self.start_button.setText('停止键鼠' if self.window.engine.process.state() != QProcess.NotRunning else '启用键鼠')
         if self.future is not None and self.future.done():
             try:
-                self.future.result()
-                self.message.setText('布局已保存')
+                saved_layout = self.future.result()
+                self.message.setText(self.window.engine.layout_saved_status(saved_layout))
             except Exception as error:
                 self.message.setText(str(error))
             self.future = None

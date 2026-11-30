@@ -61,7 +61,7 @@ class DragBridge(QObject):
                 pass
 
     def controls_input(self):
-        layout = self.engine.layout()
+        layout = self.engine.active_layout
         return bool(layout and layout['controller_id'] == self.service.device_id)
 
     def clear_context(self, drag_id):
@@ -103,7 +103,7 @@ class DragBridge(QObject):
         self.stop()
         if self.service.paused:
             return
-        layout = self.engine.layout()
+        layout = self.engine.active_layout
         if not layout:
             return
         peers = [i for i in layout['positions'] if i != self.service.device_id]
@@ -298,10 +298,10 @@ class DragBridge(QObject):
                 self.native.send({'op': 'buttonUp', 'drag': drag_id})
             else:
                 self.native.released(drag_id)
-        elif kind == 'drag-finish':
+        elif kind in ('drag-finish', 'drag-source-retained'):
             if not self.context or self.context['id'] == drag_id:
                 self.clear_context(drag_id)
-                self.window.transfer_title.setText('拖放完成')
+                self.window.transfer_title.setText('拖放完成' if kind == 'drag-finish' else '已复制 · 源文件保留')
         elif kind == 'drag-return':
             context = self.context
             if (context and context['id'] == drag_id and context['source'] == self.service.device_id
@@ -481,7 +481,8 @@ class DragBridge(QObject):
         if (self.incoming.get(drag_id) is not entry or not entry.get('ended') or record['cancel'].is_set()
                 or len(entry['written']) != len(record['manifest']['roots'])):
             return
-        if record['move'] and entry.get('move_target'):
+        modes_known = all('executable' in item for item in record['manifest']['entries'] if item['kind'] == 'file')
+        if record['move'] and entry.get('move_target') and modes_known:
             self.cleanup(drag_id, notify=False)
             future = self.service.io_pool.submit(self.service.drags.confirm_move,
                 record['peer'], drag_id, record['manifest']['id'])
@@ -491,7 +492,7 @@ class DragBridge(QObject):
                                                     'unknown': '已保存 · 源端状态待确认'}[status])
             self.watch(future, done)
         else:
-            self.window.transfer_title.setText('已复制')
+            self.window.transfer_title.setText('已复制 · 源文件保留' if record['move'] else '已复制')
             self.cleanup(drag_id)
 
     def cleanup(self, drag_id, notify=True):

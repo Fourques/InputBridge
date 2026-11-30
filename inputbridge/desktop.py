@@ -400,7 +400,7 @@ class Window(QMainWindow):
             self.engine.revoke_removed_peers()
             self.refresh_peers()
         elif kind == 'input-layout':
-            self.engine.save(event['layout'])
+            self.set_input_status(self.engine.layout_saved_status(event['layout']))
         elif kind.startswith('drag-'):
             try:
                 self.drag.service_event(event)

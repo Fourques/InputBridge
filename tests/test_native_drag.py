@@ -3,6 +3,7 @@ from concurrent.futures import Future
 import base64
 import os
 from pathlib import Path
+import threading
 import unittest
 from unittest.mock import MagicMock
 
@@ -92,6 +93,19 @@ class NativeDragTests(unittest.TestCase):
         self.assertIs(bridge.context, active)
         bridge.cancel_drag.assert_called_once_with('b' * 32, notify=True)
         bridge.engine.arm_file_drag.assert_not_called()
+
+    def test_legacy_source_is_not_retired_after_native_drop(self):
+        bridge = MagicMock()
+        drag_id = 'a' * 32
+        record = {'move': True, 'cancel': threading.Event(), 'manifest': {
+            'roots': ['script.sh'], 'entries': [{'kind': 'file', 'path': 'script.sh'}],
+        }}
+        entry = {'record': record, 'ended': True, 'written': {0}, 'move_target': True}
+        bridge.incoming = {drag_id: entry}
+        DragBridge.finish_written(bridge, drag_id, entry)
+        bridge.service.io_pool.submit.assert_not_called()
+        bridge.cleanup.assert_called_once_with(drag_id)
+        bridge.window.transfer_title.setText.assert_called_once_with('已复制 · 源文件保留')
 
     def test_focus_return_completes_drop_without_cancelling_a_released_transfer(self):
         bridge = MagicMock()

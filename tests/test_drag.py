@@ -1,13 +1,15 @@
 import concurrent.futures
 from pathlib import Path
+import stat
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 import uuid
 
 from inputbridge.drag_transfer import commit_native_destination, retire_move_sources
-from inputbridge.files import TransferError, build_offer
+from inputbridge.files import CHUNK, Cancelled, TransferError, build_offer
 from inputbridge.security import request_json
 from inputbridge.service import Service
 
@@ -86,6 +88,39 @@ class DragTests(unittest.TestCase):
         with self.assertRaises(TransferError):
             commit_native_destination(self.folder, self.root/'out', self.b.profile/'cache')
 
+    @unittest.skipUnless(sys.platform in ('darwin', 'linux'), 'POSIX executable permissions')
+    def test_executable_survives_network_receive_and_native_drop(self):
+        script = self.folder / 'script.sh'
+        script.write_text('#!/bin/sh\nexit 0\n')
+        script.chmod(0o755)
+        ident, manifest = self.offer()
+        source = self.b.drags.receive(ident)[0]
+        destination = self.root / 'dropped folder'
+        commit_native_destination(source, destination, self.b.profile/'cache')
+        self.assertEqual((destination / script.name).read_bytes(), script.read_bytes())
+        self.assertEqual(stat.S_IMODE((destination / script.name).stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE((destination / 'data.bin').stat().st_mode), 0o600)
+        self.a.drags.handed_off(ident, self.b.device_id)
+        with patch('inputbridge.drag_transfer.retire_move_sources') as retire:
+            self.assertEqual(self.b.drags.confirm_move(self.a.device_id, ident, manifest['id']), 'moved')
+            retire.assert_called_once()
+
+    @unittest.skipUnless(sys.platform in ('darwin', 'linux'), 'native verified file install')
+    def test_cancel_during_native_copy_leaves_no_target_or_staging(self):
+        cache = self.b.profile / 'cache'
+        cache.mkdir()
+        source = cache / 'big file'
+        source.write_bytes(b'x' * (2 * CHUNK))
+        destination = self.root / 'chosen file'
+        # Cancel between the first and second chunk, after staging starts.
+        cancel = threading.Event()
+        with patch.object(cancel, 'is_set', side_effect=[False, False, True]):
+            with self.assertRaises(Cancelled):
+                commit_native_destination(source, destination, cache, cancel)
+        self.assertFalse(destination.exists())
+        self.assertEqual(list(self.root.glob('.inputbridge-*')), [])
+        self.assertTrue(source.exists())
+
     def test_pause_and_revoke_remove_drag_authorization(self):
         ident, manifest = self.offer()
         self.a.set_paused(True)
@@ -146,6 +181,18 @@ class DragTests(unittest.TestCase):
             self.assertEqual(self.b.drags.confirm_move(self.a.device_id, ident, receipt['offer']), 'moved')
             self.assertEqual(self.b.drags.confirm_move(self.a.device_id, ident, receipt['offer']), 'moved')
             retire.assert_called_once()
+
+    @unittest.skipUnless(sys.platform in ('darwin', 'linux'), 'POSIX executable permissions')
+    def test_old_receiver_retains_executable_source(self):
+        (self.folder / 'data.bin').chmod(0o700)
+        ident, manifest = self.offer()
+        self.a.drags.handed_off(ident, self.b.device_id)
+        receipt = {'id': ident, 'offer': manifest['id']}
+        with patch('inputbridge.drag_transfer.retire_move_sources') as retire:
+            self.assertEqual(self.b.drags.send(self.a.device_id, 'commit-move', receipt)['status'], 'retained')
+            self.assertEqual(self.b.drags.confirm_move(self.a.device_id, ident, manifest['id']), 'retained')
+            retire.assert_not_called()
+        self.assertTrue(self.folder.exists())
 
     @unittest.skipUnless(sys.platform in ('darwin', 'linux'), 'native verified source retirement')
     def test_changed_source_and_failed_trash_leave_originals_in_place(self):

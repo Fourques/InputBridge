@@ -166,8 +166,9 @@ class InputEngine(QObject):
         self.process = QProcess(self)
         self.process.readyReadStandardOutput.connect(self.read_events)
         self.process.readyReadStandardError.connect(lambda: self.process.readAllStandardError())
-        self.process.finished.connect(lambda *_: self.status_changed.emit('键鼠已停止'))
-        self.process.errorOccurred.connect(lambda _: self.status_changed.emit('输入核心启动失败'))
+        self.process.finished.connect(self.process_finished)
+        self.process.errorOccurred.connect(self.process_error)
+        self.active_layout = None
         self.pending = b''
         self.path = service.profile / 'input-layout.json'
         self.enabled_path = service.profile / 'input-enabled.json'
@@ -177,11 +178,20 @@ class InputEngine(QObject):
             return None
         return validate_layout(json.loads(self.path.read_text()), self.service.device_id, self.service.peers)
 
-    def save(self, value):
-        checked = validate_layout(value, self.service.device_id, self.service.peers)
-        atomic_json(self.path, checked)
-        write_core_settings(self.service, checked)
-        self.status_changed.emit('布局已保存')
+    def layout_saved_status(self, saved_layout):
+        if self.active_layout is not None and self.active_layout != saved_layout:
+            return '布局已保存，重新启用键鼠后生效'
+        return '布局已保存'
+
+    def process_finished(self, *_):
+        self.active_layout = None
+        self.pending = b''
+        self.status_changed.emit('键鼠已停止')
+
+    def process_error(self, error):
+        if error == QProcess.FailedToStart:
+            self.active_layout = None
+        self.status_changed.emit('输入核心启动失败')
 
     def revoke_removed_peers(self):
         if not self.path.exists():
@@ -223,6 +233,7 @@ class InputEngine(QObject):
         self.process.setProcessEnvironment(environment)
         self.process.setProgram(str(binary))
         self.process.setArguments([mode, '--settings', str(settings)])
+        self.active_layout = layout
         self.process.start()
         atomic_json(self.enabled_path, {'enabled': True})
         self.status_changed.emit('正在启动键鼠')
