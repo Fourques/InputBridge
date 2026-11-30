@@ -290,25 +290,34 @@ class EdgeStrip(QWidget):
         self.drag_id = None
 
 
-def wait_for_result(future):
+def wait_for_result(future, activity=None, cancel=None, idle_timeout=30):
     if not future.done():
         loop = QEventLoop()
         timer = QTimer()
-        timer.timeout.connect(lambda: loop.quit() if future.done() else None)
+        start = time.monotonic()
+
+        def poll():
+            last = max(start, activity()) if activity else start
+            if future.done() or (cancel is not None and cancel.is_set()) or time.monotonic() - last >= idle_timeout:
+                loop.quit()
+
+        timer.timeout.connect(poll)
         timer.start(20)
-        QTimer.singleShot(120000, loop.quit)
         loop.exec()
         timer.stop()
     if not future.done():
-        raise TransferError('等待接收超时')
+        if cancel is not None:
+            cancel.set()
+        raise TransferError('等待文件无进展或已取消')
     return future.result()
 
 
 class LazyFiles(QMimeData):
-    def __init__(self, future, drag_id, direct_save=None):
+    def __init__(self, future, drag_id, direct_save=None, activity=None, cancel=None):
         super().__init__()
         self.future, self.drag_id = future, drag_id
         self.direct_save = direct_save
+        self.activity, self.cancel = activity, cancel
 
     def formats(self):
         direct = [XDS_MIME] if self.direct_save else []
@@ -322,7 +331,7 @@ class LazyFiles(QMimeData):
         if mime != 'text/uri-list':
             return QByteArray()
         try:
-            paths = wait_for_result(self.future)
+            paths = wait_for_result(self.future, self.activity, self.cancel)
             urls = [QUrl.fromLocalFile(str(Path(p).resolve())) for p in paths]
             if preferred.id() == QMetaType.QVariantList:
                 return urls
@@ -426,7 +435,7 @@ class LinuxDrag(QObject):
         if pending and self.pointer:
             self.resume_local(*pending)
 
-    def incoming(self, drag_id, manifest, future, local_paths=None, save=None):
+    def incoming(self, drag_id, manifest, future, local_paths=None, save=None, activity=None, cancel=None):
         if self.current:
             self.event.emit({'event': 'dragEnded', 'drag': drag_id, 'result': 'none'})
             return
@@ -436,6 +445,7 @@ class LinuxDrag(QObject):
         self.future = future
         self.manifest = manifest
         self.save = save
+        self.activity, self.save_cancel = activity, cancel
         self.started_at = time.monotonic()
         point = QCursor.pos()
         self.anchor.setGeometry(point.x()-80, point.y()-80, 160, 160)
@@ -486,7 +496,7 @@ class LinuxDrag(QObject):
         self.direct_drag = None
         if self.local_paths is None:
             direct = self.offer_save(drag_id) if self.save else None
-            drag.setMimeData(LazyFiles(self.future, drag_id, direct))
+            drag.setMimeData(LazyFiles(self.future, drag_id, direct, self.activity, self.save_cancel))
         else:
             urls = QMimeData()
             urls.setUrls([QUrl.fromLocalFile(path) for path in self.local_paths])
@@ -508,6 +518,7 @@ class LinuxDrag(QObject):
         name = self.manifest['roots'][0]
         state = {'window': None, 'status': None}
         callback = self.save
+        activity, cancel = self.activity, self.save_cancel
         self.direct_drag = drag_id
 
         def advertise():
@@ -524,8 +535,9 @@ class LinuxDrag(QObject):
                 return b'E'
             state['status'] = b'E'
             try:
-                wait_for_result(callback(path))
-                state['status'] = b'S'
+                results = wait_for_result(callback(path), activity, cancel)
+                if results and results[0] == 'saved':
+                    state['status'] = b'S'
             except (OSError, TransferError):
                 pass
             return state['status']

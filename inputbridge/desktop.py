@@ -10,7 +10,7 @@ from PySide6.QtCore import Qt, QTimer, QSize, QEvent, QObject, Signal
 from PySide6.QtGui import QAction, QColor, QFont, QIcon, QKeySequence, QPainter, QPen, QPixmap
 from PySide6.QtNetwork import QNetworkInterface, QAbstractSocket
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QFrame, QHBoxLayout,
-    QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QProgressBar, QPushButton,
+    QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
     QScrollArea, QSystemTrayIcon, QVBoxLayout, QWidget)
 
 from .clipboard import FileClipboard
@@ -281,10 +281,16 @@ class Window(QMainWindow):
         self.cancel.setObjectName("plain")
         self.cancel.clicked.connect(self.cancel_transfer)
         self.cancel.hide()
+        self.drop_result_id, self.drop_result_rows = None, []
+        self.drop_details = QPushButton('拖放明细')
+        self.drop_details.setObjectName('plain')
+        self.drop_details.clicked.connect(self.open_drop_details)
+        self.drop_details.hide()
         transfer_box.addWidget(self.transfer_title)
         transfer_box.addWidget(self.transfer_hint)
         transfer_box.addWidget(self.progress)
         transfer_box.addWidget(self.cancel, alignment=Qt.AlignLeft)
+        transfer_box.addWidget(self.drop_details, alignment=Qt.AlignLeft)
         layout.addWidget(transfer)
         transfer.hide()
 
@@ -384,6 +390,36 @@ class Window(QMainWindow):
         self.service.receive_cancel.set()
         self.service.build_cancel.set()
 
+    def show_drop_result(self, drag_id, rows, update=False):
+        if update and self.drop_result_id != drag_id:
+            return
+        self.drop_result_id, self.drop_result_rows = drag_id, rows
+        saved = sum(row['destination'] == 'saved' for row in rows)
+        moved = sum(row['source'] == 'moved' for row in rows)
+        unresolved = sum(row['source'] in ('unknown', 'recovery') for row in rows)
+        source = f'原件待确认 {unresolved} 项' if unresolved else f'原件移入废纸篓 {moved} 项'
+        self.transfer_title.setText(f'已落盘 {saved}/{len(rows)} 项 · {source}')
+        self.transfer_hint.setText('')
+        self.progress.hide()
+        self.cancel.hide()
+        self.drop_details.show()
+        self.transfer.show()
+
+    def open_drop_details(self):
+        destination = {'saved': '已落盘', 'failed': '落盘失败', 'unconfirmed': '落盘未确认'}
+        source = {'moved': '已移入废纸篓', 'retained': '已保留', 'recovery': '留在来源目录的暂存文件夹',
+                  'unknown': '状态待确认'}
+        dialog = QDialog(self)
+        dialog.setWindowTitle('拖放明细')
+        dialog.resize(420, 280)
+        content = QPlainTextEdit(dialog)
+        content.setReadOnly(True)
+        content.setPlainText('\n\n'.join(
+            f"{row['name']}\n目标 · {destination[row['destination']]}    原件 · {source[row['source']]}"
+            for row in self.drop_result_rows))
+        QVBoxLayout(dialog).addWidget(content)
+        dialog.exec()
+
     def drain_events(self):
         while True:
             try:
@@ -401,6 +437,8 @@ class Window(QMainWindow):
             self.refresh_peers()
         elif kind == 'input-layout':
             self.set_input_status(self.engine.layout_saved_status(event['layout']))
+        elif kind == 'drop-result':
+            self.show_drop_result(event['drag_id'], event['rows'])
         elif kind.startswith('drag-'):
             try:
                 self.drag.service_event(event)

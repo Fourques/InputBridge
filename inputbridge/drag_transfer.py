@@ -26,11 +26,45 @@ class DragProtocolError(TransferError):
         self.code = code
 
 
+class MoveRecoveryNeeded(TransferError):
+    pass
+
+
+class DestinationUnconfirmed(TransferError):
+    pass
+
+
+def drop_rows(roots, results, sources):
+    return [dict(name=name, destination=destination, source=source)
+            for name, destination, source in zip(roots, results, sources)]
+
+
+def commit_direct_items(paths, destination, cache, cancel, progress=None):
+    destination = Path(destination)
+    results = []
+    for index, path in enumerate(paths):
+        # XDS advertises the first item. If it fails, leave the rest untouched.
+        if cancel.is_set() or (results and results[0] != 'saved'):
+            results.append('unconfirmed')
+            continue
+        target = destination if index == 0 else destination.parent / path.name
+        try:
+            commit_native_destination(path, target, cache, cancel, progress)
+        except DestinationUnconfirmed:
+            results.append('unconfirmed')
+        except (OSError, TransferError):
+            results.append('unconfirmed' if cancel.is_set() else 'failed')
+        else:
+            results.append('saved')
+    return results
+
+
 class DragTransfers:
     def __init__(self, service):
         self.service = service
         self.outgoing, self.incoming = {}, {}
         self.move_receipts = {}
+        self.item_receipts = {}
         self.log = logging.Logger('drag')
         handler = RotatingFileHandler(service.profile / 'drag-diagnostics.jsonl',
                                      maxBytes=256*1024, backupCount=1, encoding='utf-8')
@@ -43,7 +77,7 @@ class DragTransfers:
         if isinstance(drag_id, str) and ID.fullmatch(drag_id):
             value['drag'] = drag_id
         if action in ('offer', 'arm', 'begin', 'swallow', 'cancel', 'button-up', 'finish',
-                      'return', 'return-up', 'commit-move'):
+                      'return', 'return-up', 'commit-move', 'commit-items'):
             value['action'] = action
         if code:
             value['code'] = code
@@ -65,12 +99,15 @@ class DragTransfers:
     def prepare(self, peer_id, paths, drag_id, preview=None, previous=None):
         if not ID.fullmatch(drag_id) or len(paths) > 64:
             raise DragProtocolError('invalid-id', '拖放请求无效')
-        if previous and time.monotonic() < previous.expires:
+        with self.service.lock:
+            stream_digest = peer_id in self.service.drag_stream_peers
+        if (previous and time.monotonic() < previous.expires and
+                (stream_digest or not previous.manifest.get('stream_digest'))):
             # The held selection is unchanged on a return trip. File opens still
             # check the original snapshot, and this trip gets a new transfer ID.
             offer = replace(previous, manifest={**previous.manifest, 'id': uuid.uuid4().hex})
         else:
-            offer = build_offer(paths)
+            offer = build_offer(paths, stream_digest=stream_digest)
         if preview and len(offer.manifest["entries"]) == 1 and offer.manifest["entries"][0]["kind"] == "file":
             offer.manifest["preview_png"] = preview
         with self.service.lock:
@@ -81,7 +118,8 @@ class DragTransfers:
                 self.outgoing.pop(oldest)
             self.outgoing[drag_id] = {'peer': peer_id, 'offer': offer}
         try:
-            self.send(peer_id, 'offer', {'id': drag_id, 'manifest': offer.manifest, 'move': True})
+            self.send(peer_id, 'offer', {'id': drag_id, 'manifest': offer.manifest,
+                                         'move': True, 'item_receipts': True})
         except Exception:
             with self.service.lock:
                 self.outgoing.pop(drag_id, None)
@@ -102,7 +140,7 @@ class DragTransfers:
             if sender not in self.service.peers or self.service.paused:
                 raise DragProtocolError('paused-or-revoked', '设备未授权或同步已暂停')
             if action == 'offer':
-                manifest = validate_manifest(data['manifest'])
+                manifest = validate_manifest(data['manifest'], allow_stream_digest=True)
                 if len(manifest['roots']) > 64 or drag_id in self.incoming:
                     raise DragProtocolError('duplicate-or-large', '拖放请求已存在或过大')
                 for key, entry in list(self.incoming.items()):
@@ -113,13 +151,16 @@ class DragTransfers:
                     raise DragProtocolError('busy', '正在处理其它拖放')
                 self.incoming[drag_id] = {'peer': sender, 'manifest': manifest,
                     'cancel': threading.Event(), 'begun': False, 'released': False,
-                    'expires': time.monotonic()+120, 'move': data.get('move') is True}
+                    'expires': time.monotonic()+120, 'move': data.get('move') is True,
+                    'item_receipts': data.get('item_receipts') is True}
                 return
             outgoing = self.outgoing.get(drag_id)
             incoming = self.incoming.get(drag_id)
             if action == 'commit-move':
                 return self.commit_move(sender, drag_id, data.get('offer'), outgoing,
                                         data.get('preserved_executable') is True)
+            if action == 'commit-items':
+                return self.commit_items(sender, drag_id, data, outgoing)
             if action == 'return-up' and outgoing is None:
                 # The native drag can finish before the physical release reaches this peer.
                 return
@@ -208,6 +249,84 @@ class DragTransfers:
             time.sleep(.2)
         return 'unknown'
 
+    def commit_items(self, sender, drag_id, data, outgoing):
+        offer_id, results = data.get('offer'), data.get('items')
+        if (not isinstance(offer_id, str) or not ID.fullmatch(offer_id) or
+                not isinstance(results, list) or not 1 <= len(results) <= 64 or
+                any(item not in ('saved', 'failed', 'unconfirmed') for item in results)):
+            raise DragProtocolError('invalid-offer', '逐项移动回执不完整')
+        key = (sender, drag_id, offer_id)
+        if key in self.item_receipts:
+            previous, status = self.item_receipts[key]
+            if previous != results:
+                raise DragProtocolError('receipt-mismatch', '逐项移动回执已提交')
+            return status
+        if (not outgoing or outgoing['peer'] != sender or not outgoing.get('handed_off') or
+                outgoing.get('returned') or outgoing['offer'].manifest['id'] != offer_id or
+                time.monotonic() >= outgoing['offer'].expires):
+            raise DragProtocolError('move-mismatch', '没有对应的源端拖放，原文件已保留')
+        offer = outgoing['offer']
+        if len(results) != len(offer.manifest['roots']):
+            raise DragProtocolError('invalid-offer', '逐项回执与拖放清单不符')
+        if len(self.item_receipts) >= 128:
+            oldest = next((key for key, (_, state) in self.item_receipts.items()
+                           if state['status'] != 'pending'), None)
+            if oldest is None:
+                raise DragProtocolError('busy', '正在确认其他移动')
+            self.item_receipts.pop(oldest)
+        pending = {'status': 'pending'}
+        self.item_receipts[key] = (list(results), pending)
+        try:
+            self.service.work_pool.submit(self.retire_items, key, offer, results)
+        except RuntimeError:
+            self.item_receipts.pop(key)
+            raise DragProtocolError('busy', '源端正在退出，原文件已保留') from None
+        self.outgoing.pop(drag_id)
+        return pending
+
+    def retire_items(self, key, offer, results):
+        roots = offer.manifest['roots']
+        sources = ['retained'] * len(roots)
+        for index, (name, result) in enumerate(zip(roots, results)):
+            if result != 'saved':
+                continue
+            try:
+                retire_move_sources(replace(offer, manifest={**offer.manifest, 'roots': [name]}))
+            except MoveRecoveryNeeded:
+                sources[index] = 'recovery'
+            except FileNotFoundError:
+                sources[index] = 'unknown'
+            except (TransferError, OSError):
+                sources[index] = 'retained'
+            else:
+                sources[index] = 'moved'
+        with self.service.lock:
+            self.item_receipts[key] = (results, {'status': 'done', 'sources': sources})
+        self.service.emit('drop-result', drag_id=key[1], rows=drop_rows(roots, results, sources))
+
+    def confirm_items(self, peer_id, drag_id, offer_id, results):
+        deadline = time.monotonic() + 30
+        data = {'id': drag_id, 'offer': offer_id, 'items': results}
+        unknown = ['unknown' if result == 'saved' else 'retained' for result in results]
+        while time.monotonic() < deadline:
+            try:
+                reply = self.send(peer_id, 'commit-items', data)
+            except (OSError, HTTPException):
+                time.sleep(.5)
+                continue
+            except (TransferError, KeyError):
+                break
+            if reply.get('status') == 'done':
+                sources = reply.get('sources')
+                if (isinstance(sources, list) and len(sources) == len(results) and
+                        all(state in ('moved', 'retained', 'recovery', 'unknown') for state in sources)):
+                    return sources
+                break
+            if reply.get('status') != 'pending':
+                break
+            time.sleep(.2)
+        return unknown
+
     def source_offer(self, offer_id, peer_id):
         for entry in self.outgoing.values():
             offer = entry['offer']
@@ -216,7 +335,7 @@ class DragTransfers:
                 return offer
         return None
 
-    def receive(self, drag_id):
+    def receive(self, drag_id, progress=None):
         with self.service.lock:
             entry = self.incoming[drag_id]
             peer = dict(self.service.peers[entry['peer']])
@@ -231,13 +350,15 @@ class DragTransfers:
                     headers={'Authorization': 'Bearer ' + peer['outgoing_token'],
                              'X-InputBridge-Device': self.service.device_id})
                 response = connection.getresponse()
-                if response.status != 200 or response.getheader('Content-Length') != str(item['size']):
+                expected = item['size'] + (32 if manifest.get('stream_digest') else 0)
+                if response.status != 200 or response.getheader('Content-Length') != str(expected):
                     raise TransferError('拖放源文件已变化或连接中断')
                 yield response
             finally:
                 connection.close()
 
-        return receive_offer(manifest, fetch, self.service.profile / 'cache', cancel)
+        return receive_offer(manifest, fetch, self.service.profile / 'cache', cancel, progress,
+                             allow_stream_digest=True)
 
     def revoke(self, peer_id=None):
         for key, entry in list(self.incoming.items()):
@@ -305,7 +426,9 @@ def retire_move_sources(offer):
                     rename_exclusive(target, source)
                 target.parent.rmdir()
             except OSError as error:
-                recovery_error = error
+                if target.exists() or target.is_symlink():
+                    recovery_error = MoveRecoveryNeeded('原件保留在来源目录下的移动暂存文件夹')
+                    recovery_error.__cause__ = error
         if recovery_error:
             raise recovery_error
 
@@ -318,7 +441,7 @@ def sync_path(path):
         os.close(fd)
 
 
-def commit_native_destination(source, destination, cache_root, cancel=None):
+def commit_native_destination(source, destination, cache_root, cancel=None, progress=None):
     """Called only with an OS native drag callback, never a network destination."""
     source, destination = Path(source), Path(destination)
     if source.is_symlink() or not source.resolve().is_relative_to(Path(cache_root).resolve()):
@@ -343,6 +466,8 @@ def commit_native_destination(source, destination, cache_root, cancel=None):
                 if not chunk:
                     break
                 writer.write(chunk)
+                if progress:
+                    progress()
             writer.flush()
             shutil.copystat(src, dest)
             os.fsync(writer.fileno())
@@ -357,7 +482,10 @@ def commit_native_destination(source, destination, cache_root, cancel=None):
             copy_file(source, staged)
         check_cancel(cancel)
         rename_exclusive(staged, target)
-        sync_path(parent)
+        try:
+            sync_path(parent)
+        except OSError as error:
+            raise DestinationUnconfirmed('目标文件已写入，磁盘同步未确认') from error
         return target
     finally:
         shutil.rmtree(folder, ignore_errors=True)

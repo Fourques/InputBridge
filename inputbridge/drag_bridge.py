@@ -7,7 +7,7 @@ import time
 from PySide6.QtCore import QObject, QProcess, Qt, QTimer, Signal
 
 from .drag_native import LinuxDrag, MacDrag
-from .drag_transfer import commit_native_destination
+from .drag_transfer import DestinationUnconfirmed, commit_direct_items, commit_native_destination, drop_rows
 from .engine import screen_name
 from .files import Cancelled, TransferError
 from .images import MAX_PREVIEW_BYTES, decode_raster, png_bytes
@@ -79,6 +79,10 @@ class DragBridge(QObject):
         entry = self.incoming.get(drag_id)
         if entry:
             entry['record']['cancel'].set()
+            if entry.get('ended') or entry.get('saving') or entry.get('requested'):
+                roots = entry['record']['manifest']['roots']
+                results = [entry.get('results', {}).get(index, 'unconfirmed') for index in range(len(roots))]
+                self.window.show_drop_result(drag_id, drop_rows(roots, results, ['retained'] * len(roots)))
             self.cleanup(drag_id, notify=notify)
         elif notify:
             with self.service.lock:
@@ -318,35 +322,31 @@ class DragBridge(QObject):
             self.cancel_drag(drag_id)
         elif kind == 'drag-receive-error':
             if drag_id in self.incoming:
-                self.cancel_drag(drag_id, notify=True)
-                self.window.transfer_title.setText('拖放失败')
-        elif kind == 'drag-write-error':
-            entry = self.incoming.get(drag_id)
-            if entry:
-                entry['record']['cancel'].set()
-            if isinstance(self.native, MacDrag):
-                self.native.send({'op': 'written', 'drag': drag_id, 'index': event['index'], 'error': '文件接收失败'})
-            self.cleanup(drag_id)
+                entry = self.incoming[drag_id]
+                if not entry['requested'] and not entry.get('saving'):
+                    roots = entry['record']['manifest']['roots']
+                    self.cancel_drag(drag_id, notify=True)
+                    self.window.show_drop_result(drag_id, drop_rows(roots, ['failed'] * len(roots),
+                                                                  ['retained'] * len(roots)))
         elif kind == 'drag-settled':
             entry = self.incoming.get(drag_id)
             if entry and not entry.get('saving'):
-                if entry['future'].exception() is not None:
-                    entry['record']['cancel'].set()
-                elif entry['record']['move']:
-                    self.window.transfer_title.setText('已复制 · 源文件保留')
-                self.cleanup(drag_id)
+                self.finish_drop(drag_id, entry)
         elif kind == 'drag-linux-ended':
             QTimer.singleShot(event['delay'], lambda: self.service.emit('drag-settled', drag_id=drag_id))
-        elif kind == 'drag-direct-written':
+        elif kind in ('drag-direct-result', 'drag-promise-result'):
+            if kind == 'drag-promise-result' and isinstance(self.native, MacDrag):
+                message = {'op': 'written', 'drag': drag_id, 'index': event['index']}
+                if event['result'] != 'saved':
+                    message['error'] = '未确认目标保存，源文件已保留'
+                self.native.send(message)
             entry = self.incoming.get(drag_id)
             if entry:
-                entry['written'].update(range(len(entry['record']['manifest']['roots'])))
-                entry['move_target'] = True
-                self.finish_written(drag_id, entry)
-        elif kind == 'drag-direct-error':
-            if drag_id in self.incoming:
-                self.cancel_drag(drag_id, notify=True)
-                self.window.transfer_title.setText('落点保存失败 · 源文件已保留')
+                if kind == 'drag-direct-result':
+                    entry['results'].update(enumerate(event['results']))
+                else:
+                    entry['results'][event['index']] = event['result']
+                self.finish_drop(drag_id, entry)
 
     def begin(self, drag_id):
         self.service.drags.trace('native-begin', drag_id)
@@ -361,8 +361,16 @@ class DragBridge(QObject):
             self.cleanup(drag_id)
             return
         manifest = record['manifest']
-        future = self.service.work_pool.submit(self.service.drags.receive, drag_id)
-        self.incoming[drag_id] = {'record': record, 'future': future, 'written': set()}
+        entry = {'record': record, 'results': {}, 'requested': set(), 'settle': 0,
+                 'activity': time.monotonic()}
+
+        def progress(*_):
+            entry['activity'] = time.monotonic()
+
+        entry['progress'] = progress
+        future = self.service.work_pool.submit(self.service.drags.receive, drag_id, progress)
+        entry['future'] = future
+        self.incoming[drag_id] = entry
 
         def receive_done(result):
             if not result.cancelled() and (error := result.exception()) is not None and not isinstance(error, Cancelled):
@@ -379,7 +387,8 @@ class DragBridge(QObject):
         else:
             # QDrag enters a nested native loop; defer until the service queue is drained.
             save = (lambda path: self.write_direct(drag_id, path)) if record['move'] else None
-            QTimer.singleShot(0, lambda: self.native.incoming(drag_id, manifest, future, save=save)
+            QTimer.singleShot(0, lambda: self.native.incoming(drag_id, manifest, future, save=save,
+                              activity=lambda: entry['activity'], cancel=record['cancel'])
                               if self.native and drag_id in self.incoming else None)
 
     def native_event(self, event):
@@ -409,19 +418,18 @@ class DragBridge(QObject):
                 entry = self.incoming.get(drag_id)
                 if not entry:
                     return
-                if event.get('result') != 'dropped':
+                if result != 'dropped' and not entry.get('saving'):
                     entry['record']['cancel'].set()
                     self.window.transfer_title.setText('拖放已取消')
-                    self.clear_context(drag_id)
-                    if isinstance(self.native, MacDrag):
-                        self.cleanup(drag_id)
                 else:
                     self.window.transfer_title.setText('已放下')
-                    self.clear_context(drag_id)
+                self.clear_context(drag_id)
                 entry['ended'] = True
                 if isinstance(self.native, MacDrag):
                     entry['move_target'] = event.get('moveTarget') is True
-                    self.finish_written(drag_id, entry)
+                    self.finish_drop(drag_id, entry)
+                elif entry.get('saving'):
+                    self.finish_drop(drag_id, entry)
                 else:
                     # On X11 the file manager requests Direct Save after QDrag returns.
                     delay = 7000 if result == 'dropped' and entry['record']['move'] else 0
@@ -435,19 +443,22 @@ class DragBridge(QObject):
         if not entry or entry.get('saving') or entry['record']['cancel'].is_set():
             raise TransferError('拖放已取消')
         entry['saving'] = True
+        entry['move_target'] = True
+        entry['progress']()
 
         def write():
             paths = entry['future'].result()
-            destination = Path(path)
-            targets = [destination, *(destination.parent / item.name for item in paths[1:])]
-            if any(target.exists() or target.is_symlink() for target in targets):
-                raise TransferError('目标已有同名文件，源文件已保留')
-            for item, target in zip(paths, targets):
-                commit_native_destination(item, target, self.service.profile / 'cache', entry['record']['cancel'])
+            return commit_direct_items(paths, path, self.service.profile / 'cache', entry['record']['cancel'],
+                                       entry['progress'])
 
         future = self.service.work_pool.submit(write)
-        future.add_done_callback(lambda result: self.service.emit(
-            'drag-direct-written' if result.exception() is None else 'drag-direct-error', drag_id=drag_id))
+        def done(result):
+            try:
+                results = result.result()
+            except Exception:
+                results = ['failed'] * len(entry['record']['manifest']['roots'])
+            self.service.emit('drag-direct-result', drag_id=drag_id, results=results)
+        future.add_done_callback(done)
         return future
 
     def write_promise(self, event):
@@ -457,6 +468,9 @@ class DragBridge(QObject):
             if isinstance(self.native, MacDrag) and type(index) is int:
                 self.native.send({'op': 'written', 'drag': drag_id, 'index': index, 'error': '拖放已取消'})
             return
+        if index in entry['requested']:
+            return
+        entry['requested'].add(index)
         # Destination came from our child helper's NSFilePromiseProvider callback.
         destination = event['path']
 
@@ -466,34 +480,45 @@ class DragBridge(QObject):
                                              entry['record']['cancel'])
         future = self.service.work_pool.submit(write)
 
-        def done(_):
-            if self.native:
-                self.native.send({'op': 'written', 'drag': drag_id, 'index': index})
-            entry['written'].add(index)
-            self.finish_written(drag_id, entry)
-        # Native promise completion must also report failures to the OS.
-        self.watch(future, done)
-        future.add_done_callback(lambda f: self.service.emit('drag-write-error', drag_id=drag_id,
-            index=index) if f.exception() is not None else None)
+        def done(result):
+            try:
+                result.result()
+                status = 'saved'
+            except DestinationUnconfirmed:
+                status = 'unconfirmed'
+            except Exception:
+                status = 'failed'
+            self.service.emit('drag-promise-result', drag_id=drag_id, index=index,
+                              result=status)
+        future.add_done_callback(done)
 
-    def finish_written(self, drag_id, entry):
+    def finish_drop(self, drag_id, entry, settled=False):
         record = entry['record']
-        if (self.incoming.get(drag_id) is not entry or not entry.get('ended') or record['cancel'].is_set()
-                or len(entry['written']) != len(record['manifest']['roots'])):
+        if self.incoming.get(drag_id) is not entry or not entry.get('ended'):
             return
-        modes_known = all('executable' in item for item in record['manifest']['entries'] if item['kind'] == 'file')
-        if record['move'] and entry.get('move_target') and modes_known:
-            self.cleanup(drag_id, notify=False)
-            future = self.service.io_pool.submit(self.service.drags.confirm_move,
-                record['peer'], drag_id, record['manifest']['id'])
-
-            def done(status):
-                self.window.transfer_title.setText({'moved': '移动完成', 'retained': '已保存 · 源端有保留文件',
-                                                    'unknown': '已保存 · 源端状态待确认'}[status])
-            self.watch(future, done)
-        else:
-            self.window.transfer_title.setText('已复制 · 源文件保留' if record['move'] else '已复制')
-            self.cleanup(drag_id)
+        roots = record['manifest']['roots']
+        if entry.get('saving') and len(entry['results']) < len(roots):
+            return
+        if entry['requested'] - entry['results'].keys():
+            return
+        if isinstance(self.native, MacDrag) and not record['cancel'].is_set():
+            if len(entry['results']) < len(roots) and not settled:
+                entry['settle'] += 1
+                generation = entry['settle']
+                QTimer.singleShot(10000, lambda: self.finish_drop(drag_id, entry, settled=True)
+                                  if entry['settle'] == generation else None)
+                return
+        results = [entry['results'].get(index, 'unconfirmed') for index in range(len(roots))]
+        confirm = (record['move'] and record.get('item_receipts') and entry.get('move_target') and
+                   not record['cancel'].is_set())
+        self.cleanup(drag_id, notify=not confirm)
+        sources = ['unknown' if confirm and result == 'saved' else 'retained' for result in results]
+        self.window.show_drop_result(drag_id, drop_rows(roots, results, sources))
+        if confirm:
+            future = self.service.io_pool.submit(self.service.drags.confirm_items,
+                record['peer'], drag_id, record['manifest']['id'], results)
+            self.watch(future, lambda states: self.window.show_drop_result(
+                drag_id, drop_rows(roots, results, states), update=True))
 
     def cleanup(self, drag_id, notify=True):
         entry = self.incoming.pop(drag_id, None)

@@ -1,6 +1,7 @@
 """File-only peer service; never captures keyboard, mouse, text or images."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+import hashlib
 import hmac
 from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,7 +17,7 @@ import time
 import uuid
 
 from .files import (Cancelled, CHUNK, Offer, TransferError, build_image_offer, build_offer,
-                    check_cancel, receive_offer, validate_manifest, ID)
+                    check_cancel, receive_offer, validate_manifest, ID, OFFER_TTL, stamp)
 from .security import (MAX_JSON, PinnedConnection, atomic_json, decode_invite,
                        encode_invite, identity, request_json, validate_device)
 
@@ -168,7 +169,7 @@ class Handler(BaseHTTPRequestHandler):
                          time.monotonic() < offer.expires)
                 manifest = offer.manifest if ready else None
             self.reply(200, {"device": service.public_device(), "offer": manifest,
-                             "paused": service.paused})
+                             "paused": service.paused, 'drag_stream_digest': True})
             return
         parts = self.path.split("/")
         drag_request = len(parts) == 6 and parts[1:4] == ['v2', 'drag', 'file']
@@ -188,9 +189,10 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(409, {"error": "源文件不可用或已发生变化，请重新复制"})
             return
         size = offer.file_size(file_id)
+        digest = hashlib.sha256() if drag_request and offer.manifest.get('stream_digest') else None
         self.send_response(200)
         self.send_header("Content-Type", "application/octet-stream")
-        self.send_header("Content-Length", str(size))
+        self.send_header("Content-Length", str(size + (digest.digest_size if digest else 0)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         with handle:
@@ -212,6 +214,18 @@ class Handler(BaseHTTPRequestHandler):
                         return
                 self.wfile.write(data)
                 remaining -= len(data)
+                if digest:
+                    digest.update(data)
+                if drag_request and offer.expires - time.monotonic() < OFFER_TTL / 2:
+                    with service.lock:
+                        if service.drags.source_offer(offer_id, peer_id) is offer:
+                            offer.expires = time.monotonic() + OFFER_TTL
+            if digest:
+                with service.lock:
+                    current = service.drags.source_offer(offer_id, peer_id)
+                    if current is not offer or stamp(os.fstat(handle.fileno())) != offer.stamps[file_id]:
+                        return
+                self.wfile.write(digest.digest())
 
 
 class Service:
@@ -237,6 +251,7 @@ class Service:
         self.events = queue.Queue()
         self.event_wakeup = None
         self.seen, self.online = {}, {}
+        self.drag_stream_peers = set()
         self.invite = None
         self.invite_expiry = 0
         self.build_cancel, self.receive_cancel = threading.Event(), threading.Event()
@@ -355,6 +370,7 @@ class Service:
             self.peers.pop(ident, None)
             self.online.pop(ident, None)
             self.seen.pop(ident, None)
+            self.drag_stream_peers.discard(ident)
             self.receive_cancel.set()
             self.revision += 1
             self.save()
@@ -468,6 +484,10 @@ class Service:
                 self.seen[ident] = offer_id
                 changed = not self.online.get(ident, False)
                 self.online[ident] = True
+                if reply.get('drag_stream_digest') is True:
+                    self.drag_stream_peers.add(ident)
+                else:
+                    self.drag_stream_peers.discard(ident)
                 receive = (manifest is not None and previous != offer_id and
                            previous != "first-poll" and not self.paused)
             if changed:
@@ -479,6 +499,7 @@ class Service:
             with self.lock:
                 changed = self.online.get(ident, False)
                 self.online[ident] = False
+                self.drag_stream_peers.discard(ident)
             if changed:
                 self.emit("peers")
             return False

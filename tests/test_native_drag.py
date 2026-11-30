@@ -4,14 +4,17 @@ import base64
 import os
 from pathlib import Path
 import threading
+import time
 import unittest
 from unittest.mock import MagicMock
 
 os.environ['QT_QPA_PLATFORM'] = 'offscreen'
 from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QTimer
 from PySide6.QtGui import QImage
 from inputbridge.drag_bridge import DragBridge
-from inputbridge.drag_native import LazyFiles, LinuxDrag, drag_pixmap
+from inputbridge.drag_native import LazyFiles, LinuxDrag, drag_pixmap, wait_for_result
+from inputbridge.files import TransferError
 from inputbridge.engine import screen_name
 from inputbridge.images import png_bytes
 
@@ -31,6 +34,22 @@ class NativeDragTests(unittest.TestCase):
         self.assertTrue(uri.startswith(b'file:///'))
         self.assertIn(b'%20', uri)
         self.assertTrue(uri.endswith(b'\r\n'))
+
+    def test_native_wait_tracks_progress_and_cancels_only_when_idle(self):
+        future, cancel = Future(), threading.Event()
+        last = [time.monotonic()]
+        pulse = QTimer()
+        pulse.timeout.connect(lambda: last.__setitem__(0, time.monotonic()))
+        pulse.start(25)
+        QTimer.singleShot(270, lambda: future.set_result('done'))
+        try:
+            self.assertEqual(wait_for_result(future, lambda: last[0], cancel, idle_timeout=.12), 'done')
+        finally:
+            pulse.stop()
+        self.assertFalse(cancel.is_set())
+        with self.assertRaises(TransferError):
+            wait_for_result(Future(), cancel=cancel, idle_timeout=.06)
+        self.assertTrue(cancel.is_set())
 
     def test_fast_release_cancels_before_injecting_a_new_target_press(self):
         endpoint = LinuxDrag()
@@ -100,12 +119,28 @@ class NativeDragTests(unittest.TestCase):
         record = {'move': True, 'cancel': threading.Event(), 'manifest': {
             'roots': ['script.sh'], 'entries': [{'kind': 'file', 'path': 'script.sh'}],
         }}
-        entry = {'record': record, 'ended': True, 'written': {0}, 'move_target': True}
+        entry = {'record': record, 'ended': True, 'results': {0: 'saved'}, 'requested': set(), 'move_target': True}
         bridge.incoming = {drag_id: entry}
-        DragBridge.finish_written(bridge, drag_id, entry)
+        DragBridge.finish_drop(bridge, drag_id, entry)
         bridge.service.io_pool.submit.assert_not_called()
-        bridge.cleanup.assert_called_once_with(drag_id)
-        bridge.window.transfer_title.setText.assert_called_once_with('已复制 · 源文件保留')
+        bridge.cleanup.assert_called_once_with(drag_id, notify=True)
+        bridge.window.show_drop_result.assert_called_once_with(drag_id, [
+            {'name': 'script.sh', 'destination': 'saved', 'source': 'retained'},
+        ])
+
+    def test_partial_drop_only_confirms_saved_items(self):
+        bridge = MagicMock()
+        drag_id = 'a' * 32
+        record = {'move': True, 'item_receipts': True, 'peer': 'b'*32, 'cancel': threading.Event(),
+                  'manifest': {'roots': ['good', 'conflict'], 'id': 'c'*32}}
+        entry = {'record': record, 'ended': True, 'results': {0: 'saved', 1: 'failed'},
+                 'requested': {0, 1}, 'move_target': True}
+        bridge.incoming = {drag_id: entry}
+        DragBridge.finish_drop(bridge, drag_id, entry)
+        bridge.cleanup.assert_called_once_with(drag_id, notify=False)
+        bridge.service.io_pool.submit.assert_called_once_with(bridge.service.drags.confirm_items,
+            record['peer'], drag_id, record['manifest']['id'], ['saved', 'failed'])
+        self.assertEqual(bridge.window.show_drop_result.call_args.args[1][1]['source'], 'retained')
 
     def test_focus_return_completes_drop_without_cancelling_a_released_transfer(self):
         bridge = MagicMock()

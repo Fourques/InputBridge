@@ -90,7 +90,7 @@ def build_image_offer(image):
     return Offer(manifest, {}, {}, time.monotonic() + OFFER_TTL, image)
 
 
-def build_offer(paths, cancel=None):
+def build_offer(paths, cancel=None, stream_digest=False):
     entries, sources, stamps, roots, names = [], {}, {}, [], set()
     tree = {}
     total = 0
@@ -120,21 +120,22 @@ def build_offer(paths, cancel=None):
             total += info.st_size
             if total > MAX_BYTES:
                 raise TransferError("初版单次复制上限为 64 GiB")
-            digest = hashlib.sha256()
-            fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
-            with os.fdopen(fd, "rb") as handle:
-                before = os.fstat(handle.fileno())
-                if stamp(before) != stamp(info):
-                    raise TransferError("源文件在准备期间发生变化")
-                while True:
-                    check_cancel(cancel)
-                    chunk = handle.read(CHUNK)
-                    if not chunk:
-                        break
-                    digest.update(chunk)
-                if stamp(os.fstat(handle.fileno())) != stamp(before):
-                    raise TransferError("源文件在准备期间发生变化")
-            item.update(kind="file", size=info.st_size, sha256=digest.hexdigest(),
+            if not stream_digest:
+                digest = hashlib.sha256()
+                fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+                with os.fdopen(fd, "rb") as handle:
+                    if stamp(os.fstat(handle.fileno())) != stamp(info):
+                        raise TransferError("源文件在准备期间发生变化")
+                    while True:
+                        check_cancel(cancel)
+                        chunk = handle.read(CHUNK)
+                        if not chunk:
+                            break
+                        digest.update(chunk)
+                    if stamp(os.fstat(handle.fileno())) != stamp(info):
+                        raise TransferError("源文件在准备期间发生变化")
+                item['sha256'] = digest.hexdigest()
+            item.update(kind="file", size=info.st_size,
                         executable=os.name != "nt" and bool(info.st_mode & stat.S_IXUSR))
             entries.append(item)
             sources[item["id"]] = str(path)
@@ -152,13 +153,18 @@ def build_offer(paths, cancel=None):
         raise TransferError("没有选中文件")
     manifest = {"version": 1, "id": uuid.uuid4().hex, "roots": roots,
                 "entries": entries, "total_bytes": total}
+    if stream_digest:
+        manifest['stream_digest'] = True
     return Offer(manifest, sources, stamps, time.monotonic() + OFFER_TTL, tree=tree)
 
 
-def validate_manifest(data):
+def validate_manifest(data, allow_stream_digest=False):
     if (not isinstance(data, dict) or data.get("version") != 1 or
             not isinstance(data.get("id"), str) or not ID.fullmatch(data["id"])):
         raise TransferError("不支持的文件清单")
+    stream_digest = data.get('stream_digest', False)
+    if type(stream_digest) is not bool or (stream_digest and not allow_stream_digest):
+        raise TransferError('不支持的拖放校验方式')
     entries, roots = data.get("entries"), data.get("roots")
     if not isinstance(entries, list) or not 1 <= len(entries) <= MAX_ENTRIES:
         raise TransferError("文件清单超出限制")
@@ -187,7 +193,8 @@ def validate_manifest(data):
         kind = entry.get("kind")
         if kind == "file":
             size = entry.get("size")
-            if type(size) is not int or size < 0 or not re.fullmatch(r"[0-9a-f]{64}", str(entry.get("sha256", ""))):
+            has_digest = re.fullmatch(r"[0-9a-f]{64}", str(entry.get("sha256", "")))
+            if type(size) is not int or size < 0 or (not stream_digest and not has_digest):
                 raise TransferError("文件大小或校验值不合法")
             if "executable" in entry and type(entry["executable"]) is not bool:
                 raise TransferError("文件权限标记不合法")
@@ -207,8 +214,9 @@ def validate_manifest(data):
     return data
 
 
-def receive_offer(manifest, fetch_file, cache, cancel=None, progress=None):
-    manifest = validate_manifest(manifest)
+def receive_offer(manifest, fetch_file, cache, cancel=None, progress=None, allow_stream_digest=False):
+    manifest = validate_manifest(manifest, allow_stream_digest)
+    stream_digest = manifest.get('stream_digest', False)
     cache = Path(cache)
     cache.mkdir(parents=True, exist_ok=True, mode=0o700)
     if shutil.disk_usage(cache).free < manifest["total_bytes"] + 16 * 1024**2:
@@ -227,9 +235,9 @@ def receive_offer(manifest, fetch_file, cache, cancel=None, progress=None):
             digest, written = hashlib.sha256(), 0
             with fetch_file(entry) as response, target.open("xb") as handle:
                 os.chmod(target, 0o600)
-                while True:
+                while written < entry['size']:
                     check_cancel(cancel)
-                    chunk = response.read(min(CHUNK, entry["size"] - written + 1))
+                    chunk = response.read(min(CHUNK, entry["size"] - written))
                     if not chunk:
                         break
                     written += len(chunk)
@@ -240,7 +248,10 @@ def receive_offer(manifest, fetch_file, cache, cancel=None, progress=None):
                     received += len(chunk)
                     if progress:
                         progress(received, manifest["total_bytes"])
-                if written != entry["size"] or digest.hexdigest() != entry["sha256"]:
+                check_cancel(cancel)
+                valid = (response.read(32) == digest.digest() if stream_digest else
+                         digest.hexdigest() == entry['sha256'])
+                if written != entry["size"] or not valid or response.read(1):
                     raise TransferError("文件不完整或校验不一致，未发布到剪贴板")
                 handle.flush()
                 if os.name != "nt" and entry.get("executable", False):

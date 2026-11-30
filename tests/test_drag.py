@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 import uuid
 
-from inputbridge.drag_transfer import commit_native_destination, retire_move_sources
+from inputbridge.drag_transfer import commit_direct_items, commit_native_destination, retire_move_sources
 from inputbridge.files import CHUNK, Cancelled, TransferError, build_offer
 from inputbridge.security import request_json
 from inputbridge.service import Service
@@ -48,6 +48,31 @@ class DragTests(unittest.TestCase):
         self.assertTrue((paths[0]/'空目录').is_dir())
         self.assertEqual((paths[0]/'空文件').read_bytes(), b'')
         self.assertIsNone(self.b.offer)
+
+    def test_stream_digest_skips_preparing_hash_and_preserves_bytes(self):
+        self.assertTrue(self.a.poll_peer(self.b.device_id))
+        ident, manifest = self.offer()
+        self.assertTrue(manifest['stream_digest'])
+        self.assertTrue(all('sha256' not in item for item in manifest['entries']))
+        paths = self.b.drags.receive(ident)
+        self.assertEqual((paths[0] / 'data.bin').read_bytes(), (self.folder / 'data.bin').read_bytes())
+        self.assertEqual((paths[0] / '空文件').stat().st_size, 0)
+
+    def test_stream_digest_refuses_source_changed_while_streaming(self):
+        self.assertTrue(self.a.poll_peer(self.b.device_id))
+        ident, _ = self.offer()
+        path = self.folder / 'data.bin'
+        write = self.a.send_budget.wait
+
+        def change(size, close):
+            if path.stat().st_size > 1:
+                path.write_bytes(b'x')
+            return write(size, close)
+
+        with patch.object(self.a.send_budget, 'wait', side_effect=change):
+            with self.assertRaises(TransferError):
+                self.b.drags.receive(ident)
+        self.assertEqual(list((self.b.profile / 'cache').iterdir()), [])
 
     def test_third_paired_peer_cannot_download_or_start_someone_elses_drag(self):
         ident, manifest = self.offer()
@@ -193,6 +218,42 @@ class DragTests(unittest.TestCase):
             self.assertEqual(self.b.drags.confirm_move(self.a.device_id, ident, manifest['id']), 'retained')
             retire.assert_not_called()
         self.assertTrue(self.folder.exists())
+
+    @unittest.skipUnless(sys.platform in ('darwin', 'linux'), 'native file commits')
+    def test_direct_drop_tracks_conflict_and_keeps_other_writes(self):
+        cache = self.b.profile / 'cache'
+        target = self.root / 'target'
+        cache.mkdir()
+        target.mkdir()
+        files = [cache / name for name in ('first', 'conflict', 'last')]
+        for file in files:
+            file.write_text(file.name)
+        (target / 'conflict').write_text('keep')
+        self.assertEqual(commit_direct_items(files, target/'first', cache, threading.Event()),
+                         ['saved', 'failed', 'saved'])
+        self.assertEqual([(target / file.name).read_text() for file in files], ['first', 'keep', 'last'])
+
+    def test_item_receipt_is_idempotent_and_never_retires_failed_target(self):
+        paths = [self.root / name for name in ('first', 'conflict', 'last')]
+        for path in paths:
+            path.touch()
+        drag_id = uuid.uuid4().hex
+        manifest = self.a.drags.prepare(self.b.device_id, paths, drag_id)
+        self.a.drags.handed_off(drag_id, self.b.device_id)
+        results = ['saved', 'failed', 'saved']
+
+        def retire(offer):
+            if offer.manifest['roots'] == ['last']:
+                raise TransferError('simulate Trash failure')
+
+        with patch('inputbridge.drag_transfer.retire_move_sources', side_effect=retire) as retire_mock:
+            expected = ['moved', 'retained', 'retained']
+            self.assertEqual(self.b.drags.confirm_items(self.a.device_id, drag_id, manifest['id'], results), expected)
+            self.assertEqual(self.b.drags.confirm_items(self.a.device_id, drag_id, manifest['id'], results), expected)
+            self.assertEqual([call.args[0].manifest['roots'] for call in retire_mock.call_args_list], [['first'], ['last']])
+            with self.assertRaisesRegex(TransferError, 'receipt-mismatch'):
+                self.b.drags.send(self.a.device_id, 'commit-items', {'id': drag_id, 'offer': manifest['id'],
+                    'items': ['saved', 'saved', 'saved']})
 
     @unittest.skipUnless(sys.platform in ('darwin', 'linux'), 'native verified source retirement')
     def test_changed_source_and_failed_trash_leave_originals_in_place(self):
