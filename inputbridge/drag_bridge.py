@@ -49,7 +49,9 @@ class DragBridge(QObject):
             total = entry['record']['manifest']['total_bytes']
             position = entry.get('feedback_position')
             if position is not None and not entry['record']['cancel'].is_set():
-                self.window.drop_progress.update_drop(drag_id, position, entry['received'], total,
+                roots = entry['record']['manifest']['roots']
+                name = roots[0] if len(roots) == 1 else f'{len(roots)} 个项目'
+                self.window.drop_progress.update_drop(drag_id, position, name, entry['received'], total,
                                                       entry['future'].done())
                 return
         self.feedback_timer.stop()

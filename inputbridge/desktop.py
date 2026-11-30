@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 from PySide6.QtCore import Qt, QTimer, QSize, QEvent, QObject, QRectF, Signal
-from PySide6.QtGui import QAction, QColor, QCursor, QFont, QIcon, QKeySequence, QPainter, QPen, QPixmap
+from PySide6.QtGui import QAction, QColor, QCursor, QFont, QIcon, QKeySequence, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtNetwork import QNetworkInterface, QAbstractSocket
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QFrame, QHBoxLayout,
     QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
@@ -66,18 +66,29 @@ def icon_pixmap(size, *, template=False, light_tile=False):
     if not template:
         painter.setPen(QPen(QColor('#171717'), 3) if light_tile else Qt.NoPen)
         painter.setBrush(QColor('#ffffff' if light_tile else '#171717'))
-        painter.drawRoundedRect(QRectF(4, 4, 56, 56), 14, 14)
-    pen = QPen(QColor('#171717' if template or light_tile else '#ffffff'), 4.5)
+        painter.drawRoundedRect(QRectF(4, 4, 56, 56), 16, 16)
+    pen = QPen(QColor('#171717' if template or light_tile else '#ffffff'), 5.0)
     pen.setCapStyle(Qt.RoundCap)
     painter.setPen(pen)
     painter.setBrush(Qt.NoBrush)
-    painter.drawRoundedRect(QRectF(13, 18, 15, 19), 3, 3)
-    painter.drawRoundedRect(QRectF(36, 18, 15, 19), 3, 3)
-    painter.drawLine(28, 27, 36, 27)
-    painter.drawLine(20, 37, 20, 45)
-    painter.drawLine(44, 37, 44, 45)
-    painter.drawLine(16, 45, 24, 45)
-    painter.drawLine(40, 45, 48, 45)
+    bridge = QPainterPath()
+    bridge.moveTo(37, 24)
+    bridge.lineTo(37, 21)
+    bridge.quadTo(37, 16, 32, 16)
+    bridge.lineTo(19, 16)
+    bridge.quadTo(14, 16, 14, 21)
+    bridge.lineTo(14, 31)
+    bridge.quadTo(14, 36, 19, 36)
+    bridge.lineTo(25, 36)
+    bridge.lineTo(39, 28)
+    bridge.lineTo(45, 28)
+    bridge.quadTo(50, 28, 50, 33)
+    bridge.lineTo(50, 43)
+    bridge.quadTo(50, 48, 45, 48)
+    bridge.lineTo(32, 48)
+    bridge.quadTo(27, 48, 27, 43)
+    bridge.lineTo(27, 40)
+    painter.drawPath(bridge)
     painter.end()
     return pixmap
 
@@ -199,29 +210,55 @@ class DropProgress(QWidget):
                          Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WA_StyledBackground)
         self.setObjectName('dropProgress')
-        self.setStyleSheet('QWidget#dropProgress { background: #ffffff; border: 1px solid #808080; }')
-        self.setFixedWidth(208)
+        self.setStyleSheet('''
+            QWidget#dropProgress { background: #ffffff; border: 1px solid #b8b8b8; border-radius: 10px; }
+            QLabel { border: none; background: transparent; }
+            QLabel#transferName { font-weight: 600; }
+            QLabel#transferPercent { font-weight: 600; }
+        ''')
+        self.setFixedWidth(246)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 8, 12, 8)
-        layout.setSpacing(5)
-        self.title = label('')
+        layout.setContentsMargins(14, 10, 14, 10)
+        layout.setSpacing(6)
+        heading = QHBoxLayout()
+        self.title = label('', 'transferName')
+        self.percent = label('', 'transferPercent')
+        self.percent.setAlignment(Qt.AlignRight)
+        self.percent.setFixedWidth(40)
+        heading.addWidget(self.title, 1)
+        heading.addWidget(self.percent)
+        layout.addLayout(heading)
         self.bar = QProgressBar()
         self.bar.setTextVisible(False)
-        self.bar.setFixedHeight(3)
-        layout.addWidget(self.title)
+        self.bar.setFixedHeight(4)
         layout.addWidget(self.bar)
+        footer = QHBoxLayout()
+        self.stage = label('', 'small')
+        self.amount = label('', 'small')
+        self.amount.setAlignment(Qt.AlignRight)
+        footer.addWidget(self.stage)
+        footer.addStretch()
+        footer.addWidget(self.amount)
+        layout.addLayout(footer)
         self.drag_id = None
         self.dismiss = QTimer(self)
         self.dismiss.setSingleShot(True)
         self.dismiss.timeout.connect(self.reset)
 
-    def update_drop(self, drag_id, position, done, total, saving):
+    def update_drop(self, drag_id, position, name, done, total, saving):
         if self.drag_id != drag_id:
             self.reset()
             self.drag_id = drag_id
+            self.title.setText(self.title.fontMetrics().elidedText(name, Qt.ElideMiddle, 166))
         percent = min(99, 100 * done // max(1, total))
-        self.title.setText('正在保存' if saving else f'正在接收 · {percent}%')
+        self.percent.setText('' if saving else f'{percent}%')
+        self.stage.setText('正在保存' if saving else '正在接收')
+        unit = 1024**3 if total >= 1024**3 else 1024**2
+        abbreviation = 'GiB' if unit == 1024**3 else 'MiB'
+        digits = 1 if unit == 1024**3 else 0
+        self.amount.setText(f'{done / unit:.{digits}f} / {total / unit:.{digits}f} {abbreviation}')
         self.bar.setRange(0, 0 if saving else 100)
         if not saving:
             self.bar.setValue(percent)
@@ -236,8 +273,10 @@ class DropProgress(QWidget):
         if self.drag_id != drag_id or not self.isVisible():
             return
         saved = sum(row['destination'] == 'saved' for row in rows)
-        self.title.setText('已保存' if saved == len(rows) else f'已保存 {saved}/{len(rows)} 项'
+        self.stage.setText('已保存' if saved == len(rows) else f'已保存 {saved}/{len(rows)} 项'
                            if saved else '落盘未确认')
+        self.percent.clear()
+        self.amount.clear()
         self.bar.setRange(0, 100)
         self.bar.setValue(100 * saved // max(1, len(rows)))
         self.dismiss.start(3000)

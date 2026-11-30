@@ -57,14 +57,18 @@ class NativeDragTests(unittest.TestCase):
         self.assertTrue(progress.windowFlags() & Qt.WindowTransparentForInput)
         self.assertTrue(progress.windowFlags() & Qt.WindowDoesNotAcceptFocus)
         try:
-            progress.update_drop('test', QPoint(50, 50), 39, 100, False)
-            self.assertEqual(progress.title.text(), '正在接收 · 39%')
+            mb = 1024**2
+            progress.update_drop('test', QPoint(50, 50), '视频.mp4', 39*mb, 100*mb, False)
+            self.assertEqual(progress.title.text(), '视频.mp4')
+            self.assertEqual(progress.stage.text(), '正在接收')
+            self.assertEqual(progress.percent.text(), '39%')
+            self.assertEqual(progress.amount.text(), '39 / 100 MiB')
             self.assertEqual(progress.bar.value(), 39)
-            progress.update_drop('test', QPoint(50, 50), 100, 100, True)
-            self.assertEqual(progress.title.text(), '正在保存')
+            progress.update_drop('test', QPoint(50, 50), '视频.mp4', 100*mb, 100*mb, True)
+            self.assertEqual(progress.stage.text(), '正在保存')
             self.assertEqual(progress.bar.maximum(), 0)
             progress.finish('test', [{'destination': 'saved'}])
-            self.assertEqual(progress.title.text(), '已保存')
+            self.assertEqual(progress.stage.text(), '已保存')
         finally:
             progress.reset()
         self.assertFalse(progress.isVisible())
