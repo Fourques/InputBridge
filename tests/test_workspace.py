@@ -94,11 +94,21 @@ class WorkspaceTests(unittest.TestCase):
         self.service.peers[self.right]['name'] = name
         self.workspace.refresh()
         row = self.workspace.rows[self.right]
+        # A collapsed row still has Qt's default geometry. Select its screen
+        # before measuring the caption with the desktop's actual font metrics.
+        self.map.tiles[self.right].click()
+        self.app.processEvents()
+        self.assertTrue(row.name.isVisible())
         self.assertEqual(row.name.accessibleName(), name)
+        self.assertEqual(row.name.toolTip(), name)
+        self.assertTrue(row.name.text())
         self.assertNotEqual(row.name.text(), name)
-        row.name.click()
+        self.assertLessEqual(row.name.fontMetrics().horizontalAdvance(row.name.text()), row.name.width())
         self.assertTrue(row.property('selected'))
         self.assertTrue(self.map.tiles[self.right].isChecked())
+        row.name.click()
+        self.assertFalse(self.map.tiles[self.right].isChecked())
+        self.map.tiles[self.right].click()
         self.map.tiles[self.local].click()
         self.assertFalse(row.property('selected'))
         self.assertTrue(self.map.tiles[self.local].isChecked())
