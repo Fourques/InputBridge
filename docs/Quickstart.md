@@ -6,6 +6,18 @@ InputBridge follows the system language. Run with `--language en` or `--language
 
 Start with **InputBridge-0.2.1-source.tar.gz**. It contains the desktop app, tests, native integration sources and build scripts. The two Deskflow archives document the upstream and patched core. Neither is a standalone InputBridge installer.
 
+## Homebrew on Apple Silicon
+
+The [project tap](https://github.com/Fourques/homebrew-inputbridge) provides file and image clipboard sharing only. For input and drag, skip this step and [build the desktop app](#3-build-for-keyboard-mouse-and-drag-and-drop). Quit other InputBridge instances first.
+
+```sh
+brew tap fourques/inputbridge
+brew install fourques/inputbridge/inputbridge
+inputbridge
+```
+
+Separate profile directory `~/Library/Application Support/InputBridge Files`.
+
 ## 1. Preview the workspace
 
 Use a graphical Mac or Linux desktop with Python 3.11. From the extracted source directory, run:

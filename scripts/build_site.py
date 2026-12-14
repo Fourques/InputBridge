@@ -41,7 +41,8 @@ def render(slug, zh):
         main = (SITE/'index.html').read_text(encoding='utf-8').replace('@@guides', links)
         structured = {'@type':'SoftwareApplication','name':'InputBridge','applicationCategory':'UtilitiesApplication',
                       'operatingSystem':['macOS','Linux X11'],'softwareVersion':'0.2.1','url':canonical,
-                      'license':REPO+'/blob/main/LICENSE','description':intro,'offers':{'@type':'Offer','price':0,'priceCurrency':'USD'}}
+                      'downloadUrl':REPO+'/releases/download/v0.2.1/InputBridge-0.2.1-source.tar.gz',
+                      'inLanguage':['en','zh-Hans'],'license':REPO+'/blob/main/LICENSE','description':intro,'offers':{'@type':'Offer','price':0,'priceCurrency':'USD'}}
     else:
         header,des,*rows = GUIDES[slug]
         title,intro = header[zh],des[zh]
@@ -63,7 +64,10 @@ def render(slug, zh):
 <link rel="alternate" hreflang="zh-Hans" href="{url(slug,True)}">
 <link rel="alternate" hreflang="x-default" href="{url(slug,False)}">
 <meta property="og:url" content="{canonical}"><meta property="og:title" content="{name}">
-<meta property="og:type" content="website"><meta property="og:description" content="{escape(intro)}">
+<meta property="og:site_name" content="InputBridge">
+<meta property="og:locale" content="{pick('en_US','zh_CN')}">
+<meta property="og:image:alt" content="[[Drag a file from a Mac to Linux|文件从 Mac 拖到 Linux]]">
+<meta property="og:type" content="{('website' if slug == 'index' else 'article')}"><meta property="og:description" content="{escape(intro)}">
 <meta property="og:image" content="{URL}{pick('card-en.jpg','card-zh.jpg')}" ><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.png"><link rel="stylesheet" href="main.css">
 <script type="application/ld+json">{json.dumps(structured,ensure_ascii=False)}</script></head>

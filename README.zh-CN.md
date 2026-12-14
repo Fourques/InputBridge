@@ -23,7 +23,7 @@ InputBridge 是一款开源的局域网键鼠共享工具（软件 KVM）。Mac 
 | 我想做什么 | 准备工作 |
 | --- | --- |
 | 先看界面 | [生成双屏预览](docs/Installation.md#先试文件和图片)。单机即可，不监听网络，不读取剪贴板。 |
-| 在两台电脑间复制文件、粘贴图片 | [运行 Python 应用并配对](docs/Installation.md#首次连接)。无需编译键鼠核心。 |
+| 在两台电脑间复制文件、粘贴图片 | [运行 Python 应用并配对](docs/Installation.md#首次连接)。Apple Silicon 可用 [Homebrew 文件版](https://github.com/Fourques/homebrew-inputbridge)。 |
 | 共用键鼠、直接拖放 | [分别构建 Mac 和 Linux 的桌面包](docs/Packaging.md)。包内包含改造后的 Deskflow 核心，无需另装 Deskflow。 |
 
 <details>

@@ -5,6 +5,18 @@
 
 [中文首页](../README.zh-CN.md) · [English guide](Quickstart.md) · [完整构建](Packaging.md)
 
+## Homebrew · Apple Silicon Mac
+
+[项目维护的 Tap](https://github.com/Fourques/homebrew-inputbridge) 仅提供文件和图片剪贴板共享。需要键鼠和拖放时，请直接[构建桌面版](Packaging.md)。启动前先退出其他 InputBridge 实例。
+
+```sh
+brew tap fourques/inputbridge
+brew install fourques/inputbridge/inputbridge
+inputbridge
+```
+
+独立配置目录为 `~/Library/Application Support/InputBridge Files`.
+
 ## 先试文件和图片
 
 在两台电脑的图形桌面上解压 v0.2.1 的 InputBridge 源码包，进入各自的源码根目录。推荐 Python 3.11。下面的命令适用于 macOS 和 Linux X11。

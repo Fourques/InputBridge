@@ -2,7 +2,7 @@
 
 [Source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.1) · [Setup](Quickstart.md) · [中文安装](Installation.md) · [Release checks](Release.md)
 
-**Release covered here — v0.2.1, source only.** The examples below are drafts. They do not imply availability in any directory or package manager. Check the version linked from each listing before updating its claims.
+**Release covered here — v0.2.1, source only.** Check the version linked from each listing before updating its claims.
 
 ## Listing copy
 
@@ -39,28 +39,14 @@ Policies checked on 2026-12-14. Recheck current rules before submitting. Search 
 | [AlternativeTo](https://alternativeto.net/faq/) | Verify the submitter's email, select Mac and Linux, and use English text without links or contact details in the description. Update the language and version sentence to match the release. |
 | [OpenAlternative](https://openalternative.co/about) | The directory focuses on alternatives to proprietary products. Describe the overlap with Synergy as LAN keyboard and mouse sharing. Limit the claim to the tested pair. The [submission form](https://openalternative.co/submit) requires sign-in. Check its current fields and terms before proceeding. |
 | [Awesome Linux Software](https://github.com/luong-komorebi/Awesome-Linux-Software/blob/master/CONTRIBUTING.md) | Repository archived. If reopened, place one entry under **Remote Desktop**, alongside Barrier, alphabetized between Connections and PushBullet if the order holds. Link the open-source icon to the repository and the name to the setup guide. |
-| [Awesome Mac](https://github.com/jaywcjlove/awesome-mac/blob/master/docs/CONTRIBUTING.md) | Suggest one app under **Productivity**, alongside MagicInput. Keep each entry to one sentence, match local badges and alphabetical order, and check the English, Chinese, Japanese and Korean lists together. |
-
-### Example entries
-
-Awesome Linux Software
-
-```md
-- [![Open-Source Software][oss icon]](https://github.com/Fourques/InputBridge) [InputBridge](https://github.com/Fourques/InputBridge/blob/main/docs/Quickstart.md) - Control a Linux X11 desktop from a Mac and drag files between Nautilus and Finder over a local network.
-```
-
-Awesome Mac · EN / ZH / JA / KO
-
-```md
-* [InputBridge](https://github.com/Fourques/InputBridge) - Share a Mac keyboard and mouse with Linux X11 and drag files between Finder and Nautilus. [![][OSS]](https://github.com/Fourques/InputBridge) ![][FREE]
-* [InputBridge](https://github.com/Fourques/InputBridge) - 用 Mac 的键鼠操作 Linux X11 桌面，在 Finder 和 Nautilus 之间拖放文件。 [![][OSS]](https://github.com/Fourques/InputBridge) ![][FREE]
-* [InputBridge](https://github.com/Fourques/InputBridge) - Mac のキーボードとマウスで Linux の X11 デスクトップを操作し、Finder と Nautilus の間でファイルをドラッグ＆ドロップできます。 [![][OSS]](https://github.com/Fourques/InputBridge) ![][FREE]
-* [InputBridge](https://github.com/Fourques/InputBridge) - Mac의 키보드와 마우스로 Linux X11 데스크톱을 제어하고 Finder와 Nautilus 사이에서 파일을 끌어다 놓을 수 있습니다. [![][OSS]](https://github.com/Fourques/InputBridge) ![][FREE]
-```
+| [Awesome Mac](https://github.com/jaywcjlove/awesome-mac/blob/master/docs/CONTRIBUTING.md) | [Four-language submission #5929](https://github.com/jaywcjlove/awesome-mac/pull/5929). Check the live status before suggesting updates. |
+| [Open Source macOS Apps](https://github.com/serhii-londar/open-source-mac-os-apps/blob/master/PULL_REQUEST_TEMPLATE.md) | Wait until the repository reaches the five-star minimum. Submit one entry in `applications.json`. |
 
 ## Package channels
 
 ### macOS
+
+The [project Homebrew tap](https://github.com/Fourques/homebrew-inputbridge) provides file and image sharing on Apple Silicon. See the [automated installation check](https://github.com/Fourques/homebrew-inputbridge/actions/workflows/test.yml). The following checks apply separately to desktop binaries.
 
 1. Complete the [binary release checks](Release.md) and [license review](Licensing.md). For a public Mac download, use a Developer ID signature and notarization. Verify the downloaded artifact on a clean Apple Silicon Mac, including Gatekeeper, Accessibility, upgrades and removal.
 2. For a [maintainer-owned Homebrew tap](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap), use a distinct cask token, a versioned public URL and the SHA-256 of that exact download. Audit the cask and test install, upgrade and uninstall. Only publish install instructions once the tap and artifact are accessible.

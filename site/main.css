@@ -92,6 +92,7 @@ details p{padding-bottom:1.5rem}
 .start a.solid{background:white;color:#111;margin-top:18px}
 .steps h3:not(:first-child){margin-top:33px}
 .steps a{color:white;text-decoration-color:#707075;text-underline-offset:6px}
+.steps .tap{display:inline-block;margin-left:1rem}
 .steps a:hover{text-decoration-color:var(--red)}
 #guides{margin:98px 0 44px}
 .links{display:grid;grid-template-columns:1fr 1fr;column-gap:7%}
@@ -119,7 +120,7 @@ article .solid{margin-top:40px}
   .story figure{margin-top:27px;padding:13% 6% 16%}
   .start{padding:38px 26px}.steps{margin-top:45px}footer{gap:18px}
 }
-@media(max-width:400px){nav div a:nth-child(2){display:none}}
+@media(max-width:400px){nav div a:nth-child(2){display:none}.steps .tap{display:block;margin:12px 0 0}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
 
 .file:disabled{opacity:1}

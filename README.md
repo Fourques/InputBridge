@@ -23,7 +23,7 @@ InputBridge is an open-source **software KVM** for computers on the same local n
 | Goal | What you need |
 | --- | --- |
 | See the workspace | [Render a preview](docs/Quickstart.md#1-preview-the-workspace) on one computer. No pairing, network listener or clipboard access. |
-| Copy files and images | [Run the Python app](docs/Quickstart.md#2-pair-two-computers) on two computers and pair them. No native build needed. |
+| Copy files and images | [Run the Python app](docs/Quickstart.md#2-pair-two-computers) on two computers and pair them. On Apple Silicon, try the [Homebrew file edition](https://github.com/Fourques/homebrew-inputbridge). |
 | Share input and drag files | [Build the desktop packages](docs/Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop). They include a modified Deskflow input core. No separate Deskflow installation required. |
 
 <details>

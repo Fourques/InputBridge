@@ -37,6 +37,8 @@ class SiteTests(unittest.TestCase):
         generator = runpy.run_path(str(ROOT/'scripts/build_site.py'))
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp)
+            for retired in ('deskflow.html', 'deskflow-zh.html'):
+                (dest/retired).write_text(f'<link rel="canonical" href="{generator["URL"]}{retired}">')
             generator['build'](dest)
             pages = {}
             for p in dest.glob('*.html'):
@@ -48,6 +50,12 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(page.languages, {'en','zh-Hans','x-default'})
                 self.assertIn(page.schema['@type'], ('SoftwareApplication','TechArticle'))
             self.assertEqual(len(pages), 12)
+            version = pages['index.html'].schema['softwareVersion']
+            for home in ('index.html', 'index-zh.html'):
+                data = pages[home].schema
+                self.assertEqual(data['softwareVersion'], version)
+                self.assertTrue(data['downloadUrl'].endswith(f'/v{version}/InputBridge-{version}-source.tar.gz'))
+                self.assertIn(data['downloadUrl'], [link.geturl() for link in pages[home].links])
             for name, page in pages.items():
                 for link in page.links:
                     if link.scheme:

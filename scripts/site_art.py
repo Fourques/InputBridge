@@ -80,7 +80,7 @@ def social(image, zh):
         p.drawText(QRectF(x-630,y-50,1260,100), Qt.AlignCenter,text)
     p.drawPixmap(523, 32, mark(48))
     line(55,'InputBridge',32,x=672)
-    line(137,'两台电脑，一个工作空间。' if zh else 'Two computers. One workspace.',61)
+    line(137,'两台电脑，一张桌面。' if zh else 'Two computers. One workspace.',61)
     line(202,'一套键鼠，在 Mac 和 Linux 之间直接拖放文件。' if zh else
          'Share a keyboard and mouse. Drag files between Mac and Linux.',27,QFont.Normal,'#454549')
     for i, x in enumerate([362,918]):
