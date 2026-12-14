@@ -22,7 +22,7 @@ h1{font-size:clamp(3.1rem,6.1vw,5.7rem)}
 h2{font-size:clamp(2.2rem,4vw,3.6rem)}
 h3{font-size:1.38rem;letter-spacing:-.035em}
 :lang(zh) :is(h1,h2,h3){letter-spacing:-.045em;line-height:1.14}
-:lang(zh) .hero h1{font-size:clamp(2.55rem,5.6vw,5rem);padding-left:.85em}
+:lang(zh) .hero h1{font-size:clamp(2.55rem,5.6vw,5rem);padding-left:1em}
 em{color:var(--red);font-style:normal}
 p,aside{color:var(--muted);text-wrap:pretty}
 .hero p{font-size:clamp(1rem,1.45vw,1.275rem);margin:21px auto 25px;letter-spacing:-.02em}
@@ -91,10 +91,13 @@ details p{padding-bottom:1.5rem}
 .tag{color:white;border:1px solid #666;padding:5px 10px;border-radius:7px}
 .start a.solid{background:white;color:#111;margin-top:18px}
 .steps h3:not(:first-child){margin-top:33px}
-.steps p.meta{margin:25px 0 0}
+.steps a{color:white;text-decoration-color:#707075;text-underline-offset:6px}
+.steps a:hover{text-decoration-color:var(--red)}
 #guides{margin:98px 0 44px}
 .links{display:grid;grid-template-columns:1fr 1fr;column-gap:7%}
-.links a{padding:20px 0;font-size:1.12rem;font-weight:550;letter-spacing:-.02em}
+.links a:after{content:"↗";color:#818186;transition:transform .2s}
+.links a:hover:after{color:var(--red);transform:translate(2px,-2px)}
+.links a{display:flex;align-items:center;justify-content:space-between;padding:16px 0;font-size:1.12rem;font-weight:550;letter-spacing:-.02em}
 aside{max-width:780px;margin:42px 0;font-size:.96rem}
 footer{border-top:1px solid var(--line);padding:35px 0;flex-wrap:wrap}
 article{max-width:740px;margin:64px auto 96px}

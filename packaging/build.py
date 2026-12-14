@@ -27,6 +27,7 @@ PUBLIC_FILES = (
     'scripts/site_art.py', 'scripts/build_site.py', 'scripts/traffic.py', 'docs/Launch.md',
     '.github/workflows/pages.yml', 'site/index.html', 'site/main.css', 'site/demo.js',
     'site/guides.py', 'site/mark.png', 'site/ridge.jpg', 'site/card-en.jpg', 'site/card-zh.jpg',
+    'packaging/windows.iss', 'packaging/check_windows.ps1',
     'assets/InputBridge.icns', 'scripts/smoke_two_nodes.py', 'scripts/render_demo.py',
     'docs/Installation.md', 'docs/MultiDevice.md', 'docs/Packaging.md', 'docs/Release.md', 'docs/Scroll.md',
     'docs/Licensing.md', 'docs/Windows.md', 'docs/Design.md', 'docs/Quickstart.md',

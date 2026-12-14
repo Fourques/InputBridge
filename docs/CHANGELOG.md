@@ -1,6 +1,6 @@
 # Release notes · 版本记录
 
-## 0.2.1.dev1 · Unreleased / 开发中
+## v0.2.1 · 2026-12-14
 
 English and Simplified Chinese UI, interactive website, offline installer checks and local traffic reports. No public binaries.
 

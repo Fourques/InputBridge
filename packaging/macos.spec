@@ -25,7 +25,7 @@ for dependency in ['PySide6-Essentials', 'shiboken6', 'cryptography', 'cffi', 'p
             if full.is_file():
                 notices.append((str(full), 'licenses/' + dependency + '/' + str(relative.parent)))
 engine_dir = Path(os.environ.get('INPUTBRIDGE_PACKAGE_ENGINE_DIR', project / 'local' / 'engine'))
-core = engine_dir / 'inputbridge-core'
+core = engine_dir / ('inputbridge-core.exe' if sys.platform == 'win32' else 'inputbridge-core')
 native_drag = engine_dir / 'inputbridge-drag-macos'
 if core.exists():
     upstream = project / 'local' / 'upstream' / 'deskflow'

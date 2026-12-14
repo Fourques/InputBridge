@@ -28,11 +28,19 @@ def render(slug, zh):
     title = pick('Share a keyboard, mouse and files between Mac and Linux','在 Mac 和 Linux 间共享键鼠与文件')
     intro = pick('Drag files between Finder and Nautilus, paste screenshots and control Linux X11 from a Mac on your LAN. Try the interactive demo.',
                  '用一套键鼠操作 Mac 和 Linux X11，在 Finder 和 Nautilus 之间拖放文件、粘贴截图。无需安装即可体验交互演示。')
-    links = ''.join(f'<a href="{page(k,zh)}">{escape(v[0][zh])}</a>' for k,v in GUIDES.items() if k!=slug)
+    labels = {
+        'keyboard-mouse': ('Keyboard and mouse', '共享键鼠'),
+        'finder-nautilus': ('Finder and Nautilus', '文件跨屏拖放'),
+        'screenshots': ('Paste screenshots', '跨屏粘贴截图'),
+        'universal-control-linux': ('Mac and Linux compatibility', '系统兼容性'),
+        'large-files': ('Large transfers', '大文件传输'),
+    }
+    links = ''.join(f'<a href="{page(k,zh)}">{escape(labels[k][zh])}</a>' for k in GUIDES if k!=slug)
+    links += f'''<a href="{REPO}/issues">[[Help and feedback|问题反馈]]</a>'''
     if slug == 'index':
         main = (SITE/'index.html').read_text(encoding='utf-8').replace('@@guides', links)
         structured = {'@type':'SoftwareApplication','name':'InputBridge','applicationCategory':'UtilitiesApplication',
-                      'operatingSystem':['macOS','Linux X11'],'softwareVersion':'0.2.0','url':canonical,
+                      'operatingSystem':['macOS','Linux X11'],'softwareVersion':'0.2.1','url':canonical,
                       'license':REPO+'/blob/main/LICENSE','description':intro,'offers':{'@type':'Offer','price':0,'priceCurrency':'USD'}}
     else:
         header,des,*rows = GUIDES[slug]
@@ -64,8 +72,8 @@ def render(slug, zh):
 <a class="logo" href="{home}"><img alt="" src="mark.png">InputBridge</a>
 <div><a href="{home}#features">[[Features|功能]]</a><a href="{home}#guides">[[Guides|指南]]</a><a href="{REPO}">GitHub</a><a class="lang" href="{switch}" lang="{pick('zh-Hans','en')}">[[中文|EN]]</a></div></nav>
 {main}
-<footer><span>InputBridge · GPL-3.0-or-later</span><a href="{REPO}/releases/tag/v0.2.0">[[Release notes|发行说明]]</a>
-<a href="{REPO}/issues">[[Report an issue|问题反馈]]</a></footer>
+<footer><span>InputBridge · GPL-3.0-or-later</span><a href="{REPO}/releases/tag/v0.2.1">[[Release notes|发行说明]]</a>
+<a href="{REPO}">GitHub ↗</a></footer>
 </body></html>'''
     return re.sub(r'\[\[([^|]+)\|([^\]]+)\]\]',lambda m:m[1+zh],html.replace('@@repo',REPO))
 

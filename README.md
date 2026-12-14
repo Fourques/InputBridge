@@ -3,7 +3,7 @@
 <p align="center">
   <a href="README.zh-CN.md">简体中文</a> ·
   <a href="docs/Quickstart.md">Get started</a> ·
-  <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.0">Download source</a> ·
+  <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.1">Download source</a> ·
   <a href="docs/CHANGELOG.md">What's new</a>
 </p>
 
@@ -16,7 +16,7 @@
 
 InputBridge is an open-source **software KVM** for computers on the same local network. Move the pointer past the edge of your Mac to control a Linux desktop. Each computer keeps its own display. Copy an image, paste a folder, or drag a file straight into the window where you want it.
 
-**v0.2.0 is a source release.** The tested setup is an Apple Silicon Mac controlling GNOME on X11. The tagged release has a Chinese UI. The development branch adds English and follows the system language. [Preview the bilingual site locally](docs/Launch.md).
+**v0.2.1 source release** · English and Simplified Chinese. Tested with an Apple Silicon Mac controlling GNOME on X11. [Website and interactive demo](https://fourques.github.io/InputBridge/)
 
 ## Try it
 

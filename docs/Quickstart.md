@@ -1,10 +1,10 @@
 # InputBridge setup
 
-[English overview](../README.md) · [中文安装指南](Installation.md) · [Source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.0)
+[English overview](../README.md) · [中文安装指南](Installation.md) · [Source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.1)
 
-The development build follows the system language. Run with `--language en` or `--language zh` to override it. The option is unavailable in the tagged v0.2.0 source below.
+InputBridge follows the system language. Run with `--language en` or `--language zh` to override it.
 
-Start with **InputBridge-0.2.0-source.tar.gz**. It contains the desktop app, tests, native integration sources and build scripts. The two Deskflow archives document the upstream and patched core. Neither is a standalone InputBridge installer.
+Start with **InputBridge-0.2.1-source.tar.gz**. It contains the desktop app, tests, native integration sources and build scripts. The two Deskflow archives document the upstream and patched core. Neither is a standalone InputBridge installer.
 
 ## 1. Preview the workspace
 
@@ -64,7 +64,7 @@ Quit the source app before opening `local/mac/dist/InputBridge.app`. Grant Acces
 ```sh
 .venv/bin/python packaging/build.py linux --deskflow-checkout deskflow-src \
   --qt-prefix "$QT_SDK_PREFIX" --out local/linux
-cd local/linux/InputBridge-0.2.0-linux-x86_64
+cd local/linux/InputBridge-0.2.1-linux-x86_64
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock.txt
 ./packaging/start-linux.sh

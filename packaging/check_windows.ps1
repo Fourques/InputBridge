@@ -1,0 +1,51 @@
+# Run on a clean, disposable Windows x64 build machine.
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+Set-Location $root
+$version = python -c "from inputbridge import __version__; print(__version__)"
+if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+\.\d+\.\d+([a-z0-9.]+)?$') { throw 'Version unavailable' }
+$core = Join-Path $env:RUNNER_TEMP 'ibcore'
+$engine = Join-Path $core 'windows-dev\local\engine'
+$work = Join-Path $env:RUNNER_TEMP 'win-package'
+$tree = Join-Path $work 'dist\InputBridge'
+$out = Join-Path $work 'results'
+$install = Join-Path $work 'Test 安装'
+New-Item -ItemType Directory -Path $out | Out-Null
+$env:INPUTBRIDGE_PACKAGE_ENGINE_DIR = $engine
+$env:INPUTBRIDGE_PACKAGE_DESKFLOW_SOURCE = Join-Path $core 'deskflow-checkout'
+python -m PyInstaller --clean --noconfirm --distpath "$work\dist" --workpath "$work\freeze" packaging/macos.spec
+if ($LASTEXITCODE -ne 0) { throw 'Freeze failed' }
+Copy-Item $engine "$tree\_internal\engine" -Recurse
+Copy-Item 'inputs\vcpkg\installed\x64-windows\share\openssl\copyright' "$tree\_internal\licenses\OpenSSL.txt"
+$iscc = Get-Item 'C:\Program Files (x86)\Inno Setup *\ISCC.exe' | Sort-Object FullName -Descending | Select-Object -First 1
+& $iscc.FullName /Qp "/DTree=$tree" "/DAppVersion=$version" "/O$out" packaging/windows.iss
+if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
+function Invoke-Checked([string]$file, [string]$arguments) {
+    $process = Start-Process $file -ArgumentList $arguments -PassThru
+    if (-not $process.WaitForExit(90000)) {
+        $process.Kill()
+        throw "Timeout running $file"
+    }
+    if ($process.ExitCode -ne 0) { throw "$file failed with $($process.ExitCode)" }
+}
+$setup = (Get-Item "$out\*.exe").FullName
+$flags = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+Invoke-Checked $setup "$flags /DIR=""$install"""
+try {
+    foreach ($file in @('_internal\licenses\InputBridge\LICENSE','_internal\licenses\DeskflowCore\LICENSE','_internal\engine\inputbridge-core.exe')) {
+        if (-not (Test-Path "$install\$file")) { throw "Missing $file" }
+    }
+    $env:QT_QPA_PLATFORM='offscreen'
+    Invoke-Checked "$install\_internal\engine\inputbridge-core.exe" '--version'
+    foreach ($lang in @('en','zh')) {
+        $png = "$out\preview-$lang.png"
+        Invoke-Checked "$install\InputBridge.exe" "--language $lang --preview ""$png"""
+        if ((Get-Item $png).Length -lt 5000) { throw 'Preview missing or too small' }
+    }
+    if ((Get-FileHash "$out\preview-en.png").Hash -eq (Get-FileHash "$out\preview-zh.png").Hash) { throw 'Language switch failed' }
+} finally {
+    Invoke-Checked "$install\unins000.exe" $flags
+}
+if (Test-Path "$install\InputBridge.exe") { throw 'Uninstall incomplete' }
+$hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+"$hash  $(Split-Path $setup -Leaf)" | Set-Content "$out\SHA256SUMS" -Encoding ascii

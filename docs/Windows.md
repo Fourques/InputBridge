@@ -1,6 +1,6 @@
 # Windows x64 开发构建
 
-在 Windows x64 的 Visual Studio 2022 开发者命令提示符中运行。需要 MSVC C++ 工具链、Windows SDK、Git、Python 3.11、CMake、Ninja、tar，以及 x64 OpenSSL 3 开发目录。目录应包含 `include/openssl/ssl.h`、导入库和运行时 DLL。`windows-native.yml` 使用 Deskflow 源码指定的 vcpkg 基线 `d5ec528843d29e3a52d745a64b469f810b2cedbf` 构建 OpenSSL 3.4.1。该版本用于复验固定输入。端口文件校验 OpenSSL 归档的 SHA-512。CI 使用 Windows Server 2022 镜像提供的 MSVC、Windows SDK、CMake、Ninja 和 vcpkg 工具，这些工具随镜像更新。
+在 Windows x64 的 Visual Studio 2022 开发者命令提示符中运行。需要 MSVC C++ 工具链、Windows SDK、Git、Python 3.11、CMake、Ninja、tar，以及 x64 OpenSSL 3 开发目录。目录应包含 `include/openssl/ssl.h`、导入库和运行时 DLL。`windows-native.yml` 使用 Deskflow 源码指定的 vcpkg 基线 `d5ec528843d29e3a52d745a64b469f810b2cedbf` 构建 OpenSSL 3.4.1。该版本用于复验固定输入。端口文件校验 OpenSSL 归档的 SHA-512。CI 使用 Windows Server 2022 镜像提供的 MSVC、Windows SDK、CMake、Ninja。vcpkg 工具由上述固定提交引导安装，其余工具，这些工具随镜像更新。
 
 ### 编译并检查输入核心
 
@@ -29,3 +29,9 @@ py -3.11 -m venv .venv-win
 ```
 
 预览使用临时配置，不监听网络，可单独检查界面。要在已准备好的桌面会话中配对并测试键鼠，从同一目录运行 `.venv-win\Scripts\python -m inputbridge`。普通 CI 在 Windows 上运行 Python 测试和双节点文件传输冒烟测试。手动运行 **Windows native developer build** 工作流可在 Windows Server 2022 上验证私有 Qt 和输入核心的编译及配置解析。
+
+### Windows x64 实验安装包
+
+在单独的 Windows Server 2022 构建环境中手动运行 [Windows 工作流](../.github/workflows/windows-native.yml)。安装包使用 Inno Setup 和 PyInstaller，按用户安装，不添加自启。工作流在临时中文路径静默安装，检查许可证、核心启动、中英文界面和卸载，再保存 EXE、SHA-256 和两张预览图。请在隔离环境核对校验值后试用。
+
+此工件未签名。CI 的双节点测试使用回环网络，无法验证物理键鼠、跨屏拖放、UAC 桌面和多显示器切换。请勿用它替换日常版本。

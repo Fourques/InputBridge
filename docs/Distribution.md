@@ -1,8 +1,8 @@
 # InputBridge · Distribution and directory kit
 
-[Source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.0) · [Setup](Quickstart.md) · [中文安装](Installation.md) · [Release checks](Release.md)
+[Source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.1) · [Setup](Quickstart.md) · [中文安装](Installation.md) · [Release checks](Release.md)
 
-**Release covered here — v0.2.0, source only.** The examples below are drafts. They do not imply availability in any directory or package manager. Check the version linked from each listing before updating its claims.
+**Release covered here — v0.2.1, source only.** The examples below are drafts. They do not imply availability in any directory or package manager. Check the version linked from each listing before updating its claims.
 
 ## Listing copy
 
@@ -10,13 +10,13 @@
 
 Share a keyboard and mouse between a Mac and a Linux X11 desktop. Drag files between Finder and Nautilus.
 
-> Move the pointer across the edge of your Mac screen to control a Linux workstation on the same local network. Copy a screenshot on one computer and paste it on the other. Drag a folder into the destination window and check which files arrived and which originals remain. InputBridge was tested with an Apple Silicon Mac controlling GNOME on X11. Version 0.2.0 ships as source with a Simplified Chinese interface. Keyboard sharing and native drag and drop require a build on each computer.
+> Move the pointer across the edge of your Mac screen to control a Linux workstation on the same local network. Copy a screenshot on one computer and paste it on the other. Drag a folder into the destination window and check which files arrived and which originals remain. InputBridge was tested with an Apple Silicon Mac controlling GNOME on X11. Version 0.2.1 ships as source with English and Simplified Chinese interfaces. Keyboard sharing and native drag and drop require a build on each computer.
 
 **简体中文**
 
 一套键鼠操作 Mac 和 Linux，文件直接在 Finder 和 Nautilus 之间拖放。
 
-> 两台电脑连上同一个局域网，在 Mac 上把鼠标移过屏幕边缘，就能操作 Linux 工作站。截图可以跨电脑粘贴，文件夹可以拖进目标窗口。遇到重名时，打开托盘里的拖放明细，逐项查看文件是否送达、原件是否保留。已实测 Apple Silicon Mac 主控搭配 GNOME X11。v0.2.0 提供源码和简体中文界面，使用键鼠共享和原生拖放需在两端构建桌面包。
+> 两台电脑连上同一个局域网，在 Mac 上把鼠标移过屏幕边缘，就能操作 Linux 工作站。截图可以跨电脑粘贴，文件夹可以拖进目标窗口。遇到重名时，打开托盘里的拖放明细，逐项查看文件是否送达、原件是否保留。已实测 Apple Silicon Mac 主控搭配 GNOME X11。v0.2.1 提供源码和中英文界面，使用键鼠共享和原生拖放需在两端构建桌面包。
 
 | Field | Value |
 | --- | --- |
@@ -36,9 +36,9 @@ Policies checked on 2026-12-14. Recheck current rules before submitting. Search 
 
 | Destination | Next check |
 | --- | --- |
-| [AlternativeTo](https://alternativeto.net/faq/) | **Wait for a public build with English support.** The English guide alone does not qualify the Chinese-only v0.2.0 app. Verify the submitter's email, select Mac and Linux, and use English text without links or contact details in the description. Update the language and version sentence to match the release. |
+| [AlternativeTo](https://alternativeto.net/faq/) | Verify the submitter's email, select Mac and Linux, and use English text without links or contact details in the description. Update the language and version sentence to match the release. |
 | [OpenAlternative](https://openalternative.co/about) | The directory focuses on alternatives to proprietary products. Describe the overlap with Synergy as LAN keyboard and mouse sharing. Limit the claim to the tested pair. The [submission form](https://openalternative.co/submit) requires sign-in. Check its current fields and terms before proceeding. |
-| [Awesome Linux Software](https://github.com/luong-komorebi/Awesome-Linux-Software/blob/master/CONTRIBUTING.md) | Place one entry under **Remote Desktop**, alongside Barrier, alphabetized between Connections and PushBullet if the order holds. Link the open-source icon to the repository and the name to the setup guide. |
+| [Awesome Linux Software](https://github.com/luong-komorebi/Awesome-Linux-Software/blob/master/CONTRIBUTING.md) | Repository archived. If reopened, place one entry under **Remote Desktop**, alongside Barrier, alphabetized between Connections and PushBullet if the order holds. Link the open-source icon to the repository and the name to the setup guide. |
 | [Awesome Mac](https://github.com/jaywcjlove/awesome-mac/blob/master/docs/CONTRIBUTING.md) | Suggest one app under **Productivity**, alongside MagicInput. Keep each entry to one sentence, match local badges and alphabetical order, and check the English, Chinese, Japanese and Korean lists together. |
 
 ### Example entries
