@@ -2,6 +2,8 @@
 
 [English overview](../README.md) · [中文安装指南](Installation.md) · [Source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.0)
 
+The development build follows the system language. Run with `--language en` or `--language zh` to override it. The option is unavailable in the tagged v0.2.0 source below.
+
 Start with **InputBridge-0.2.0-source.tar.gz**. It contains the desktop app, tests, native integration sources and build scripts. The two Deskflow archives document the upstream and patched core. Neither is a standalone InputBridge installer.
 
 ## 1. Preview the workspace

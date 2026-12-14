@@ -1,0 +1,90 @@
+"""Render an offline, dependency-free bilingual site into a static directory."""
+from html import escape
+import json
+from pathlib import Path
+import re
+import runpy
+import shutil
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / 'site'
+REPO = 'https://github.com/Fourques/InputBridge'
+URL = 'https://fourques.github.io/InputBridge/'
+GUIDES = runpy.run_path(str(SITE/'guides.py'))['GUIDES']
+
+
+def page(slug, zh=False):
+    return slug + ('-zh' if zh else '') + '.html'
+
+
+def render(slug, zh):
+    pick = lambda a,b: b if zh else a
+    lang = pick('en','zh-Hans')
+    home = page('index',zh)
+    url = lambda key,cn: URL + (page(key,cn) if cn or key!='index' else '')
+    canonical = url(slug,zh)
+    switch = page(slug,not zh)
+    title = pick('Share a keyboard, mouse and files between Mac and Linux','在 Mac 和 Linux 间共享键鼠与文件')
+    intro = pick('Drag files between Finder and Nautilus, paste screenshots and control Linux X11 from a Mac on your LAN. Try the interactive demo.',
+                 '用一套键鼠操作 Mac 和 Linux X11，在 Finder 和 Nautilus 之间拖放文件、粘贴截图。无需安装即可体验交互演示。')
+    links = ''.join(f'<a href="{page(k,zh)}">{escape(v[0][zh])}</a>' for k,v in GUIDES.items() if k!=slug)
+    if slug == 'index':
+        main = (SITE/'index.html').read_text(encoding='utf-8').replace('@@guides', links)
+        structured = {'@type':'SoftwareApplication','name':'InputBridge','applicationCategory':'UtilitiesApplication',
+                      'operatingSystem':['macOS','Linux X11'],'softwareVersion':'0.2.0','url':canonical,
+                      'license':REPO+'/blob/main/LICENSE','description':intro,'offers':{'@type':'Offer','price':0,'priceCurrency':'USD'}}
+    else:
+        header,des,*rows = GUIDES[slug]
+        title,intro = header[zh],des[zh]
+        content = ''.join(f'<h2>{escape(r[zh])}</h2><p>{escape(r[2+zh])}</p>' for r in rows)
+        main = f'''<main><article><a href="{home}#guides">[[Guides|使用指南]]</a>
+        <h1>{escape(title)}</h1><p>{escape(intro)}</p>{content}
+        <a class="solid" href="{home}#start">[[Set up InputBridge|开始使用 InputBridge]]</a></article>
+        <section id="guides"><h2>[[More guides|更多指南]]</h2><div class="links">{links}</div></section></main>'''
+        structured = {'@type':'TechArticle','headline':title,'description':intro,'url':canonical,'inLanguage':lang,
+                      'author':{'@type':'Organization','name':'InputBridge','url':REPO}}
+    structured['@context']='https://schema.org'
+    name = escape(title) + ' · InputBridge'
+    html = f'''<!doctype html>
+<html lang="{lang}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{name}</title><meta name="description" content="{escape(intro)}">
+<link rel="canonical" href="{canonical}">
+<link rel="alternate" hreflang="en" href="{url(slug,False)}">
+<link rel="alternate" hreflang="zh-Hans" href="{url(slug,True)}">
+<link rel="alternate" hreflang="x-default" href="{url(slug,False)}">
+<meta property="og:url" content="{canonical}"><meta property="og:title" content="{name}">
+<meta property="og:type" content="website"><meta property="og:description" content="{escape(intro)}">
+<meta property="og:image" content="{URL}{pick('card-en.jpg','card-zh.jpg')}" ><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="mark.png"><link rel="stylesheet" href="main.css">
+<script type="application/ld+json">{json.dumps(structured,ensure_ascii=False)}</script></head>
+<body>
+<nav aria-label="[[Main|主导航]]">
+<a class="logo" href="{home}"><img alt="" src="mark.png">InputBridge</a>
+<div><a href="{home}#features">[[Features|功能]]</a><a href="{home}#guides">[[Guides|指南]]</a><a href="{REPO}">GitHub</a><a class="lang" href="{switch}" lang="{pick('zh-Hans','en')}">[[中文|EN]]</a></div></nav>
+{main}
+<footer><span>InputBridge · GPL-3.0-or-later</span><a href="{REPO}/releases/tag/v0.2.0">[[Release notes|发行说明]]</a>
+<a href="{REPO}/issues">[[Report an issue|问题反馈]]</a></footer>
+</body></html>'''
+    return re.sub(r'\[\[([^|]+)\|([^\]]+)\]\]',lambda m:m[1+zh],html.replace('@@repo',REPO))
+
+
+def build(out):
+    out.mkdir(parents=True,exist_ok=True)
+    for file in ['demo.js','main.css','mark.png','ridge.jpg','card-en.jpg','card-zh.jpg']:
+        shutil.copyfile(SITE/file,out/file)
+    for file in ['workspace.png','workspace-en.png']:
+        shutil.copyfile(ROOT/'docs/images'/file,out/file)
+    urls = []
+    for slug in ['index',*GUIDES]:
+        for zh in (False,True):
+            name = page(slug,zh)
+            (out/name).write_text(render(slug,zh),encoding='utf-8')
+            urls.append('<url><loc>'+URL+('' if name=='index.html' else name)+'</loc></url>')
+    (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+'\n'.join(urls)+'\n</urlset>\n')
+    (out/'.nojekyll').touch()
+
+
+if __name__=='__main__':
+    build(Path(sys.argv[1]) if len(sys.argv)>1 else SITE/'dist')

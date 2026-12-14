@@ -1,4 +1,5 @@
 """Native setup for our bundled input engine; no upstream settings application."""
+from .i18n import tr
 from PySide6.QtCore import QProcess, QSize, Qt, Signal
 from PySide6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton,
                                QScrollArea, QSizePolicy, QSpinBox, QToolButton, QVBoxLayout, QWidget)
@@ -36,14 +37,14 @@ class WheelSettings(QWidget):
         box.setContentsMargins(0, 0, 0, 0)
         self.controls = {}
         for label, first, second in [
-            ('本机平滑', 'smooth_vertical', 'smooth_horizontal'),
-            ('本机反向', 'reverse_vertical', 'reverse_horizontal'),
-            ('跨屏反向', 'remote_reverse_vertical', 'remote_reverse_horizontal'),
+            (tr('本机平滑'), 'smooth_vertical', 'smooth_horizontal'),
+            (tr('本机反向'), 'reverse_vertical', 'reverse_horizontal'),
+            (tr('跨屏反向'), 'remote_reverse_vertical', 'remote_reverse_horizontal'),
         ]:
             row = QHBoxLayout()
             row.addWidget(QLabel(label))
             row.addStretch()
-            for key, title in [(first, '上下'), (second, '左右')]:
+            for key, title in [(first, tr('上下')), (second, tr('左右'))]:
                 check = QCheckBox(title)
                 check.setAccessibleName(label + title)
                 check.setChecked(current[key])
@@ -65,19 +66,19 @@ class WheelSettings(QWidget):
             row.addWidget(spin)
             target.addLayout(row)
 
-        number(box, 'speed', '速度', '%', 10)
+        number(box, 'speed', tr('速度'), '%', 10)
         advanced = QWidget()
         more = QVBoxLayout(advanced)
         more.setContentsMargins(0, 0, 0, 0)
-        number(more, 'step', '步长', ' px', 2)
-        number(more, 'duration_ms', '缓动', ' ms', 10)
-        box.addWidget(disclosure('高级', advanced), alignment=Qt.AlignLeft)
+        number(more, 'step', tr('步长'), ' px', 2)
+        number(more, 'duration_ms', tr('缓动'), ' ms', 10)
+        box.addWidget(disclosure(tr('高级'), advanced), alignment=Qt.AlignLeft)
         box.addWidget(advanced)
         bottom = QHBoxLayout()
         self.status = QLabel('')
         self.status.setWordWrap(True)
         self.status.setContentsMargins(23, 0, 23, 0)
-        apply = QPushButton('应用')
+        apply = QPushButton(tr('应用'))
         apply.clicked.connect(self.save)
         bottom.addWidget(self.status, 1)
         bottom.addWidget(apply)
@@ -87,9 +88,9 @@ class WheelSettings(QWidget):
         value = {key: control.isChecked() if key in scroll.FLAGS else control.value()
                  for key, control in self.controls.items()}
         try:
-            self.status.setText(self.engine.save_wheel(value))
+            self.status.setText(tr(self.engine.save_wheel(value)))
         except OSError:
-            self.status.setText('无法保存滚轮设置')
+            self.status.setText(tr('无法保存滚轮设置'))
 
 
 class DeviceName(QPushButton):
@@ -138,24 +139,24 @@ class InputWorkspace(QWidget):
         section.setObjectName('muted')
         header.addWidget(section)
         header.addStretch()
-        self.arrange = QPushButton('排列')
+        self.arrange = QPushButton(tr('排列'))
         self.arrange.setObjectName('plain')
         self.arrange.clicked.connect(self.toggle_arrangement)
         header.addWidget(self.arrange)
-        self.commit = QPushButton('应用')
+        self.commit = QPushButton(tr('应用'))
         self.commit.setObjectName('primary')
         self.commit.clicked.connect(self.save_draft)
         header.addWidget(self.commit)
-        self.position = QPushButton('移动')
+        self.position = QPushButton(tr('移动'))
         position_menu = QMenu(self.position)
-        for text, dx, dy in [('向左移动', -1, 0), ('向上移动', 0, -1),
-                             ('向下移动', 0, 1), ('向右移动', 1, 0)]:
+        for text, dx, dy in [(tr('向左移动'), -1, 0), (tr('向上移动'), 0, -1),
+                             (tr('向下移动'), 0, 1), (tr('向右移动'), 1, 0)]:
             position_menu.addAction(text, lambda checked=False, x=dx, y=dy: self.nudge(x, y))
         self.position.setMenu(position_menu)
         self.position.setObjectName('plainMenu')
         header.insertWidget(2, self.position)
         self.power = window.input_switch
-        self.add_first = QPushButton('添加设备')
+        self.add_first = QPushButton(tr('添加设备'))
         self.add_first.setObjectName('primary')
         self.add_first.clicked.connect(window.add_peer)
         header.addWidget(self.add_first)
@@ -183,7 +184,7 @@ class InputWorkspace(QWidget):
         self.devices_header = QWidget()
         devices = QHBoxLayout(self.devices_header)
         devices.setContentsMargins(23, 0, 16, 0)
-        section = QLabel('待排列')
+        section = QLabel(tr('待排列'))
         section.setObjectName('muted')
         devices.addWidget(section)
         box.addWidget(self.devices_header)
@@ -240,7 +241,7 @@ class InputWorkspace(QWidget):
         status = row.status = QLabel()
         status.setObjectName('deviceStatus')
         layout.addWidget(status)
-        join = row.join = QPushButton('加入')
+        join = row.join = QPushButton(tr('加入'))
         join.setObjectName('plain')
         join.clicked.connect(lambda _checked: self.add_screen(ident))
         layout.addWidget(join)
@@ -258,19 +259,19 @@ class InputWorkspace(QWidget):
         menu.clear()
         if self.draft is not None:
             if ident in self.draft:
-                menu.addAction('移出布局', lambda: self.remove_screen(ident))
+                menu.addAction(tr('移出布局'), lambda: self.remove_screen(ident))
             else:
-                join = menu.addAction('加入布局', lambda: self.add_screen(ident))
+                join = menu.addAction(tr('加入布局'), lambda: self.add_screen(ident))
                 join.setEnabled(len(self.draft) < 8)
             return
         if self.online.get(ident) is False:
-            menu.addAction('重新连接', self.main_window.reconnect)
+            menu.addAction(tr('重新连接'), self.main_window.reconnect)
         elif self.saved and ident == self.saved['controller_id']:
-            menu.addAction('同步主控布局', lambda: self.follow(ident))
+            menu.addAction(tr('同步主控布局'), lambda: self.follow(ident))
         else:
-            menu.addAction('跟随这台电脑的键鼠', lambda: self.follow(ident))
+            menu.addAction(tr('跟随这台电脑的键鼠'), lambda: self.follow(ident))
         menu.addSeparator()
-        menu.addAction('取消配对', lambda: self.main_window.confirm_remove_peer(ident))
+        menu.addAction(tr('取消配对'), lambda: self.main_window.confirm_remove_peer(ident))
 
     def select(self, ident):
         self.selected = None if self.draft is None and self.selected == ident else ident
@@ -296,30 +297,30 @@ class InputWorkspace(QWidget):
 
     def file_status(self, ident):
         if self.service.paused:
-            return '文件已暂停'
+            return tr('文件已暂停')
         if self.online.get(ident) is False:
-            return '文件未连接'
+            return tr('文件未连接')
         if self.remote_paused.get(ident):
-            return '对端已暂停'
-        return '文件已连接' if self.online.get(ident) else '文件待确认'
+            return tr('对端已暂停')
+        return tr('文件已连接') if self.online.get(ident) else tr('文件待确认')
 
     def key_status(self, ident):
         layout = self.engine.active_layout
         if not layout:
-            return '键鼠未启用'
+            return tr('键鼠未启用')
         if ident not in layout['positions']:
-            return '键鼠待配置'
+            return tr('键鼠待配置')
         if layout['controller_id'] == self.local_id:
             if ident in self.engine.input_peers:
-                return '键鼠已连接'
+                return tr('键鼠已连接')
             if self.engine.link_state == 'Listening':
-                return '键鼠未连接'
+                return tr('键鼠未连接')
         elif layout['controller_id'] == ident:
             if self.engine.link_state == 'Connected':
-                return '键鼠已连接'
+                return tr('键鼠已连接')
             if self.engine.link_state == 'Disconnected':
-                return '键鼠未连接'
-        return '键鼠待确认'
+                return tr('键鼠未连接')
+        return tr('键鼠待确认')
 
     def update_view(self):
         editing = self.draft is not None
@@ -329,37 +330,37 @@ class InputWorkspace(QWidget):
         host = self.local_id if editing or not self.saved else self.saved['controller_id']
         if self.selected not in positions:
             self.selected = self.local_id if editing else None
-        roles = {self.local_id: '本机'}
+        roles = {self.local_id: tr('本机')}
         if editing or self.saved:
-            roles[host] = '本机 · 主控' if host == self.local_id else '主控'
+            roles[host] = tr('本机 · 主控') if host == self.local_id else tr('主控')
         alert = False
         for ident in positions:
             if ident == self.local_id:
                 continue
             status = self.file_status(ident)
-            if status in ('文件未连接', '对端已暂停'):
+            if status in (tr('文件未连接'), tr('对端已暂停')):
                 roles[ident] = status
-                alert |= status == '文件未连接'
-            elif self.key_status(ident) == '键鼠未连接':
-                roles[ident] = '键鼠未连接'
+                alert |= status == tr('文件未连接')
+            elif self.key_status(ident) == tr('键鼠未连接'):
+                roles[ident] = tr('键鼠未连接')
                 alert = True
             elif ident not in roles:
                 system = self.platforms.get(ident)
                 roles[ident] = (system if system and system.lower() not in self.names.get(ident, '').lower()
-                                else '副屏' if not self.online.get(ident) else '已连接')
+                                else tr('副屏') if not self.online.get(ident) else tr('已连接'))
         self.canvas.controller = self.engine.active_layout['controller_id'] if self.engine.active_layout else None
-        self.counter.setText('排列屏幕' if editing else f'{len(positions)} 台设备' if has_peers else '尚未配对')
-        self.main_window.reconnect_button.setText('重新连接' if alert else '')
+        self.counter.setText(tr('排列屏幕') if editing else tr('{} 台设备').format(len(positions)) if has_peers else tr('尚未配对'))
+        self.main_window.reconnect_button.setText(tr('重新连接') if alert else '')
         self.canvas.set_screens(positions, self.names, roles, self.selected, editing)
         self.canvas.setEnabled(self.future is None)
         self.counter.setTextFormat(Qt.PlainText)
         if not editing and len(positions) >= 6:
             focus = self.selected or host
-            name = self.names.get(focus, '其他屏幕')
+            name = self.names.get(focus, tr('其他屏幕'))
             self.counter.setText(self.counter.fontMetrics().elidedText(
                 f'{self.canvas.number(focus)} · {name}', Qt.ElideRight, 220))
         self.arrange.setIconSize(QSize(0, 0) if editing else QSize(17, 17))
-        self.arrange.setText('取消' if editing else '本机作为主控' if host != self.local_id else '排列')
+        self.arrange.setText(tr('取消') if editing else tr('本机作为主控') if host != self.local_id else tr('排列'))
         self.arrange.setVisible(editing or has_peers)
         self.arrange.setEnabled(self.future is None and (editing or len(self.names) >= 2))
         self.commit.setVisible(editing)
@@ -390,9 +391,9 @@ class InputWorkspace(QWidget):
             row.name.setAccessibleDescription(device_status)
             row.join.setVisible(joining)
             row.join.setEnabled(self.future is None and len(positions) < 8)
-            row.join.setAccessibleName('将 ' + name + ' 加入屏幕布局')
+            row.join.setAccessibleName(tr('将 {} 加入屏幕布局').format(name))
             row.name.setEnabled(ident in positions)
-            row.more.setAccessibleName(name + ' 的设备操作')
+            row.more.setAccessibleName(tr('{} 的设备操作').format(name))
             row.more.setEnabled(self.future is None)
             selected = ident == self.selected and ident in positions
             if row.property('selected') != selected:
@@ -403,7 +404,7 @@ class InputWorkspace(QWidget):
             error = self.draft_error()
             self.commit.setEnabled(self.future is None and self.has_draft_changes() and not error)
             if len(self.draft) < 2:
-                info = '将设备加入屏幕布局。'
+                info = tr('将设备加入屏幕布局。')
             else:
                 info = error
             if self.future is None:
@@ -416,15 +417,15 @@ class InputWorkspace(QWidget):
                               if self.draft is None else None)
 
     def refresh_status(self):
-        inactive = {'', '键鼠未启用', '键鼠已停止', '布局已保存'}
+        inactive = {'', tr('键鼠未启用'), tr('键鼠已停止'), tr('布局已保存')}
         text = self.status.text()
-        quiet = text.startswith('键鼠已连接 · ') or text.endswith('台副屏已连接键鼠') or text.endswith(' · 键鼠已启动')
+        quiet = text.startswith(tr('键鼠已连接 · ')) or text.endswith(tr('台副屏已连接键鼠')) or text.endswith(tr(' · 键鼠已启动'))
         self.status.setVisible(bool(self.rows) and self.draft is None and text not in inactive and not quiet)
 
     def refresh_power(self):
         running = self.engine.process.state() != QProcess.NotRunning
         self.power.setChecked(running)
-        self.power.setToolTip('停止键鼠' if running else '启用键鼠' if self.saved else '先排列屏幕')
+        self.power.setToolTip(tr('停止键鼠') if running else tr('启用键鼠') if self.saved else tr('先排列屏幕'))
         self.power.setEnabled((running or self.saved is not None) and
                               not self.engine.reconnecting and not self.engine.stopping and
                               self.engine.start_request is None and self.future is None)
@@ -435,12 +436,12 @@ class InputWorkspace(QWidget):
 
     def draft_error(self):
         if self.draft is None:
-            return '请先排列屏幕'
+            return tr('请先排列屏幕')
         try:
             validate_layout({'version': 2, 'controller_id': self.local_id, 'positions': self.draft},
                             self.local_id, self.names)
         except TransferError as error:
-            return str(error)
+            return tr(str(error))
         return ''
 
     def has_draft_changes(self):
@@ -483,14 +484,14 @@ class InputWorkspace(QWidget):
         if self.future is not None or not self.has_draft_changes() or self.draft_error():
             return
         if self.main_window.drag_busy():
-            self.show_hint('拖放结束后再应用布局。')
+            self.show_hint(tr('拖放结束后再应用布局。'))
             return
         layout = {'version': 2, 'controller_id': self.local_id, 'positions': dict(self.draft)}
         self.submit(self.service.configure_input, layout)
 
     def follow(self, ident):
         if self.main_window.drag_busy():
-            self.show_hint('拖放结束后再切换主控。')
+            self.show_hint(tr('拖放结束后再切换主控。'))
         elif self.future is None:
             self.submit(self.service.follow_input_controller, ident)
 
@@ -498,7 +499,7 @@ class InputWorkspace(QWidget):
         self.future = self.service.io_pool.submit(operation, value)
         self.future.add_done_callback(self.applied.emit)
         self.update_view()
-        self.show_hint('正在应用布局…')
+        self.show_hint(tr('正在应用布局…'))
 
     def finish_apply(self, future):
         self.future = None
@@ -508,7 +509,7 @@ class InputWorkspace(QWidget):
             layout = future.result()
         except (OSError, TransferError, ValueError) as error:
             self.update_view()
-            self.show_hint(str(error))
+            self.show_hint(tr(str(error)))
             return
         self.draft = None
         self.selected = None

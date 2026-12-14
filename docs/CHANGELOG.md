@@ -1,5 +1,11 @@
 # Release notes · 版本记录
 
+## 0.2.1.dev1 · Unreleased / 开发中
+
+English and Simplified Chinese UI, interactive website, offline installer checks and local traffic reports. No public binaries.
+
+新增中英文界面、双屏交互演示、三种本地安装包校验和仓库流量报告。尚未公开分发二进制包。
+
 ## v0.2.0 · 2026-12-14
 
 **First full source release · 首个正式源码版**

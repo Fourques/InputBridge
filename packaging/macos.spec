@@ -2,6 +2,7 @@
 from pathlib import Path
 from importlib.metadata import distribution
 import os
+import sys
 from runpy import run_path
 from packaging.version import Version
 
@@ -54,12 +55,13 @@ exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='InputBridge',
           console=False, disable_windowed_traceback=False, argv_emulation=False,
           target_arch=None, codesign_identity=os.environ.get('INPUTBRIDGE_SIGNING_IDENTITY') or None, entitlements_file=None)
 collection = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='InputBridge')
-bundle_name = os.environ.get('INPUTBRIDGE_PACKAGE_APP_NAME', 'InputBridge')
-app = BUNDLE(collection, name=bundle_name + '.app', icon=str(project / 'assets' / 'InputBridge.icns'),
-             bundle_identifier=os.environ.get('INPUTBRIDGE_PACKAGE_BUNDLE_ID', 'org.inputbridge.desktop'),
-             info_plist={'LSUIElement': True, 'NSHighResolutionCapable': True,
-                         'CFBundleDisplayName': bundle_name,
-                         'CFBundleShortVersionString': Version(version).base_version,
-                         'CFBundleVersion': '1',
-                         'InputBridgeVersion': version,
-                         'NSLocalNetworkUsageDescription': '连接已配对的电脑，安全地复制粘贴文件。'})
+if sys.platform == 'darwin':
+    bundle_name = os.environ.get('INPUTBRIDGE_PACKAGE_APP_NAME', 'InputBridge')
+    app = BUNDLE(collection, name=bundle_name + '.app', icon=str(project / 'assets' / 'InputBridge.icns'),
+                 bundle_identifier=os.environ.get('INPUTBRIDGE_PACKAGE_BUNDLE_ID', 'org.inputbridge.desktop'),
+                 info_plist={'LSUIElement': True, 'NSHighResolutionCapable': True,
+                             'CFBundleDisplayName': bundle_name,
+                             'CFBundleShortVersionString': Version(version).base_version,
+                             'CFBundleVersion': '1',
+                             'InputBridgeVersion': version,
+                             'NSLocalNetworkUsageDescription': 'Connect to paired computers to share files. 连接已配对的电脑以共享文件。'})

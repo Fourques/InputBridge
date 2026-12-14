@@ -1,5 +1,5 @@
 <h1 align="center">InputBridge</h1>
-<p align="center"><strong>一套键鼠，操作两台电脑。文件也能跟着鼠标走。</strong></p>
+<p align="center"><strong>两台电脑，一个工作空间。</strong></p>
 <p align="center">
   <a href="README.md">English</a> ·
   <a href="docs/Installation.md">安装与配对</a> ·
@@ -16,7 +16,7 @@
 
 InputBridge 是一款开源的局域网键鼠共享工具（软件 KVM）。Mac 和 Linux 各用自己的屏幕。鼠标移过屏幕边缘，键盘就跟着切过去。你可以在 Mac 上截图，直接粘贴到 Linux 的图片编辑器里，也可以把整个文件夹拖回 Finder。
 
-**v0.2.0 是首个正式源码版。** 实机验证组合为 Apple Silicon Mac 主控和 GNOME / X11 Linux 副屏。目前提供源码、构建脚本和校验文件，桌面界面使用简体中文。
+**v0.2.0 是首个正式源码版。** 实机验证组合为 Apple Silicon Mac 主控和 GNOME / X11 Linux 副屏。目前提供源码、构建脚本和校验文件，正式版使用简体中文，开发分支支持中英文并跟随系统语言。[本地体验交互演示](docs/Launch.md)。
 
 ## 从哪里开始
 

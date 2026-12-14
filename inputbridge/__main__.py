@@ -1,3 +1,4 @@
+from .i18n import configure, tr
 import argparse
 import os
 from pathlib import Path
@@ -35,14 +36,23 @@ def main():
     parser.add_argument("--address", help="Advertised LAN IP when creating a pairing invite")
     parser.add_argument("--background", action="store_true", help="Start in the tray when paired")
     parser.add_argument("--preview", type=Path, help="Save a sample workspace PNG without starting network or clipboard services")
+    parser.add_argument('--language', choices=('auto', 'zh', 'en'), default='auto',
+                        help='Interface language (default: system language)')
     args = parser.parse_args()
     if args.preview:
-        os.environ["QT_QPA_PLATFORM"] = "offscreen"
+        # Only opt in to X11 for an explicit isolated-display package test.
+        platform = "xcb" if sys.platform.startswith("linux") and os.getenv("INPUTBRIDGE_X11_PREVIEW") == "1" else "offscreen"
+        os.environ["QT_QPA_PLATFORM"] = platform
     from PySide6.QtCore import QLockFile, QTimer
     from PySide6.QtWidgets import QApplication, QMessageBox
     from .desktop import apply_theme, Window, best_lan_address
     from .service import Service
     app = QApplication(sys.argv[:1])
+    language = configure(args.language)
+    from PySide6.QtCore import QLibraryInfo, QTranslator
+    qt_translator = QTranslator(app)
+    if language == 'zh' and qt_translator.load('qtbase_zh_CN', QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
+        app.installTranslator(qt_translator)
     app.setApplicationName("InputBridge")
     app.setOrganizationName("InputBridge")
     app.setQuitOnLastWindowClosed(False)
@@ -54,7 +64,7 @@ def main():
     profile.mkdir(parents=True, exist_ok=True, mode=0o700)
     lock = QLockFile(str(profile / "app.lock"))
     if not lock.tryLock(50):
-        QMessageBox.information(None, "InputBridge", "这份配置的 InputBridge 已经在运行，请从托盘打开。")
+        QMessageBox.information(None, "InputBridge", tr('这份配置的 InputBridge 已经在运行，请从托盘打开。'))
         return 1
     service = None
     window = None
@@ -90,7 +100,7 @@ def main():
     except Exception as error:
         if args.preview:
             raise
-        QMessageBox.critical(None, "InputBridge 启动失败", str(error))
+        QMessageBox.critical(None, tr('InputBridge 启动失败'), tr(str(error)))
         return 1
     finally:
         if window:

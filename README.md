@@ -1,5 +1,5 @@
 <h1 align="center">InputBridge</h1>
-<p align="center"><strong>One keyboard. One mouse. Drag files between Mac and Linux.</strong></p>
+<p align="center"><strong>Two computers. One workspace.</strong></p>
 <p align="center">
   <a href="README.zh-CN.md">简体中文</a> ·
   <a href="docs/Quickstart.md">Get started</a> ·
@@ -16,7 +16,7 @@
 
 InputBridge is an open-source **software KVM** for computers on the same local network. Move the pointer past the edge of your Mac to control a Linux desktop. Each computer keeps its own display. Copy an image, paste a folder, or drag a file straight into the window where you want it.
 
-**v0.2.0 is a source release.** The tested setup is an Apple Silicon Mac controlling GNOME on X11. The current desktop UI is in Simplified Chinese. The [English setup guide](docs/Quickstart.md) translates the controls.
+**v0.2.0 is a source release.** The tested setup is an Apple Silicon Mac controlling GNOME on X11. The tagged release has a Chinese UI. The development branch adds English and follows the system language. [Preview the bilingual site locally](docs/Launch.md).
 
 ## Try it
 
@@ -29,7 +29,7 @@ InputBridge is an open-source **software KVM** for computers on the same local n
 <details>
 <summary><strong>View the desktop UI</strong> · example layout</summary>
 <br>
-<img src="docs/images/workspace.png" width="556" alt="InputBridge settings with a Linux workstation on the left, MacBook on the right and separate input and file switches">
+<img src="docs/images/workspace-en.png" width="556" alt="InputBridge settings with a Linux workstation on the left, MacBook on the right and separate input and file switches">
 </details>
 
 ## Copy or move?

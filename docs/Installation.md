@@ -1,5 +1,8 @@
 # 安装与配对
 
+开发版默认跟随系统语言，支持 `--language zh` 和 `--language en`。已发布的 v0.2.0 仍使用中文，不支持此参数。
+
+
 [中文首页](../README.zh-CN.md) · [English guide](Quickstart.md) · [完整构建](Packaging.md)
 
 ## 先试文件和图片

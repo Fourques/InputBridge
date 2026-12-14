@@ -1,4 +1,5 @@
 """Small native Qt window and tray. No webview, screen streaming or input hooks."""
+from .i18n import tr
 import os
 from pathlib import Path
 import queue
@@ -134,7 +135,7 @@ class PairDialog(QDialog):
         self.controller = controller
         self.future = None
         self.completed.connect(self.check_pair, Qt.QueuedConnection)
-        self.setWindowTitle("添加设备")
+        self.setWindowTitle(tr('添加设备'))
         self.setMinimumWidth(410)
         box = QVBoxLayout(self)
         box.setContentsMargins(24, 22, 24, 22)
@@ -142,20 +143,20 @@ class PairDialog(QDialog):
         self.invite_timer = QTimer(self)
         self.invite_timer.timeout.connect(self.invite_status)
         invite_row = QHBoxLayout()
-        self.invitation = label("本机邀请", "muted")
+        self.invitation = label(tr('本机邀请'), "muted")
         invite_row.addWidget(self.invitation, 1)
-        self.copy = QPushButton("复制邀请")
+        self.copy = QPushButton(tr('复制邀请'))
         self.copy.clicked.connect(self.copy_invite)
         invite_row.addWidget(self.copy)
         box.addLayout(invite_row)
 
         self.input = QLineEdit()
-        self.input.setAccessibleName("另一台电脑的邀请")
-        self.input.setPlaceholderText("粘贴另一台电脑的邀请")
+        self.input.setAccessibleName(tr('另一台电脑的邀请'))
+        self.input.setPlaceholderText(tr('粘贴另一台电脑的邀请'))
         self.input.setEchoMode(QLineEdit.PasswordEchoOnEdit)
         self.input.textChanged.connect(self.invitation_changed)
         self.input.returnPressed.connect(self.connect_peer)
-        self.connect_button = QPushButton("连接")
+        self.connect_button = QPushButton(tr('连接'))
         self.connect_button.setObjectName("primary")
         self.connect_button.setEnabled(False)
         self.connect_button.clicked.connect(self.connect_peer)
@@ -173,7 +174,7 @@ class PairDialog(QDialog):
 
     def copy_invite(self):
         QApplication.clipboard().setText(self.controller.service.create_invite())
-        self.copy.setText("已复制")
+        self.copy.setText(tr('已复制'))
         self.invite_timer.start(1000)
         self.invite_status()
 
@@ -181,10 +182,10 @@ class PairDialog(QDialog):
         remaining = int(self.controller.service.invite_expiry - time.monotonic() + .999)
         if remaining < 1 or not self.controller.service.invite:
             self.invite_timer.stop()
-            self.invitation.setText('邀请已失效' if remaining < 1 else '已配对')
-            self.copy.setText('复制邀请')
+            self.invitation.setText(tr('邀请已失效') if remaining < 1 else tr('已配对'))
+            self.copy.setText(tr('复制邀请'))
         else:
-            self.invitation.setText(f'本机邀请 · {remaining // 60}:{remaining % 60:02d}')
+            self.invitation.setText(tr('本机邀请 · {}:{}').format(remaining // 60, format(remaining % 60, '02d')))
 
     def connect_peer(self):
         invite = self.input.text().strip()
@@ -192,7 +193,7 @@ class PairDialog(QDialog):
             return
         self.connect_button.setEnabled(False)
         self.input.setEnabled(False)
-        self.result.setText("连接中…")
+        self.result.setText(tr('连接中…'))
         self.result.show()
         self.future = self.controller.service.io_pool.submit(self.controller.service.pair, invite)
         self.future.add_done_callback(self.completed.emit)
@@ -202,7 +203,8 @@ class PairDialog(QDialog):
         try:
             future.result()
         except Exception as error:
-            self.result.setText(str(error))
+            self.result.setTextFormat(Qt.PlainText)
+            self.result.setText(tr(str(error)))
             self.input.setEnabled(True)
             self.input.setFocus()
             self.invitation_changed(self.input.text())
@@ -226,7 +228,7 @@ class Switch(QCheckBox):
         super().__init__()
         self.setFixedSize(38, 26)
         self.setCursor(Qt.PointingHandCursor)
-        self.setAccessibleName("文件共享")
+        self.setAccessibleName(tr('文件共享'))
 
     def hitButton(self, point):
         return self.rect().contains(point)
@@ -300,7 +302,7 @@ class DropProgress(QWidget):
             self.title.setText(self.title.fontMetrics().elidedText(name, Qt.ElideMiddle, 215))
         percent = min(99, 100 * done // max(1, total))
         self.percent.setText('' if saving else f'{percent}%')
-        self.stage.setText('正在保存' if saving else '正在接收')
+        self.stage.setText(tr('正在保存') if saving else tr('正在接收'))
         unit = 1024**3 if total >= 1024**3 else 1024**2
         abbreviation = 'GiB' if unit == 1024**3 else 'MiB'
         digits = 1 if unit == 1024**3 else 0
@@ -319,8 +321,8 @@ class DropProgress(QWidget):
         if self.drag_id != drag_id or not self.isVisible():
             return
         saved = sum(row['destination'] == 'saved' for row in rows)
-        self.stage.setText('已保存' if saved == len(rows) else f'已保存 {saved}/{len(rows)} 项'
-                           if saved else '落盘未确认')
+        self.stage.setText(tr('已保存') if saved == len(rows) else tr('已保存 {}/{} 项').format(saved, len(rows))
+                           if saved else tr('落盘未确认'))
         self.percent.clear()
         self.amount.clear()
         self.bar.setRange(0, 100)
@@ -351,7 +353,7 @@ class Window(QMainWindow):
             self.clipboard.changed.connect(service.clipboard_changed)
         self.setWindowTitle("InputBridge")
         self.setWindowIcon(app_icon())
-        close_action = QAction("关闭窗口", self)
+        close_action = QAction(tr('关闭窗口'), self)
         close_action.setShortcut(QKeySequence.Close)
         close_action.triggered.connect(self.close)
         self.addAction(close_action)
@@ -373,17 +375,17 @@ class Window(QMainWindow):
         top.addWidget(label("InputBridge", "wordmark"))
         top.addStretch()
         reconnect = self.reconnect_button = QPushButton()
-        reconnect.setAccessibleName('重新连接')
+        reconnect.setAccessibleName(tr('重新连接'))
         reconnect.setObjectName('plain')
-        reconnect.setToolTip('重新探测文件连接，并恢复已启用的键鼠')
+        reconnect.setToolTip(tr('重新探测文件连接，并恢复已启用的键鼠'))
         reconnect.clicked.connect(self.reconnect)
         reconnect.setIconSize(QSize(19, 19))
         top.addWidget(reconnect)
         add = self.add_button = QPushButton()
         add.setObjectName('more')
         add.setFixedSize(32, 32)
-        add.setAccessibleName('添加设备')
-        add.setToolTip('添加设备')
+        add.setAccessibleName(tr('添加设备'))
+        add.setToolTip(tr('添加设备'))
         add.setIconSize(QSize(21, 21))
         add.clicked.connect(self.add_peer)
         top.addWidget(add)
@@ -391,10 +393,10 @@ class Window(QMainWindow):
             options = QPushButton('⋯')
             options.setObjectName('more')
             options.setFixedSize(34, 34)
-            options.setAccessibleName('设置')
-            options.setToolTip('设置')
+            options.setAccessibleName(tr('设置'))
+            options.setToolTip(tr('设置'))
             settings_menu = QMenu(options)
-            settings_menu.addAction('鼠标滚轮…', self.open_wheel_settings)
+            settings_menu.addAction(tr('鼠标滚轮…'), self.open_wheel_settings)
             options.setMenu(settings_menu)
             top.addWidget(options)
         layout.addWidget(heading)
@@ -406,9 +408,9 @@ class Window(QMainWindow):
         footer.setSpacing(10)
         self.key_glyph = QLabel()
         footer.addWidget(self.key_glyph)
-        footer.addWidget(label('键鼠共享', 'switchTitle'), 1)
+        footer.addWidget(label(tr('键鼠共享'), 'switchTitle'), 1)
         self.input_switch = Switch()
-        self.input_switch.setAccessibleName('键鼠共享')
+        self.input_switch.setAccessibleName(tr('键鼠共享'))
         self.input_switch.clicked.connect(self.toggle_input)
         footer.addWidget(self.input_switch)
         footer.addSpacing(13)
@@ -419,11 +421,11 @@ class Window(QMainWindow):
         footer.addSpacing(13)
         self.file_glyph = QLabel()
         footer.addWidget(self.file_glyph)
-        footer.addWidget(label('文件共享', 'switchTitle'), 1)
+        footer.addWidget(label(tr('文件共享'), 'switchTitle'), 1)
         self.enabled = Switch()
         self.enabled.setChecked(not service.paused)
         self.enabled.clicked.connect(self.toggle_files)
-        self.enabled.setToolTip('文件、图片与拖放')
+        self.enabled.setToolTip(tr('文件、图片与拖放'))
         footer.addWidget(self.enabled)
 
         self.workspace = InputWorkspace(self)
@@ -438,11 +440,11 @@ class Window(QMainWindow):
         self.permission_attempts = 0
         layout.addWidget(self.workspace, 1)
 
-        refresh_action = QAction('重新连接', self)
+        refresh_action = QAction(tr('重新连接'), self)
         refresh_action.setShortcut(QKeySequence.Refresh)
         refresh_action.triggered.connect(self.reconnect)
         self.addAction(refresh_action)
-        cancel_layout = QAction('取消排列', self)
+        cancel_layout = QAction(tr('取消排列'), self)
         cancel_layout.setShortcut(Qt.Key_Escape)
         cancel_layout.triggered.connect(self.cancel_arrangement)
         self.addAction(cancel_layout)
@@ -463,12 +465,12 @@ class Window(QMainWindow):
         self.progress.setTextVisible(False)
         self.progress.setFixedHeight(3)
         self.progress.hide()
-        self.cancel = QPushButton("取消")
+        self.cancel = QPushButton(tr('取消'))
         self.cancel.setObjectName("plain")
         self.cancel.clicked.connect(self.cancel_transfer)
         self.cancel.hide()
         self.drop_result_id, self.drop_result_rows = None, []
-        self.drop_details = QPushButton('拖放明细')
+        self.drop_details = QPushButton(tr('拖放明细'))
         self.drop_details.setObjectName('plain')
         self.drop_details.clicked.connect(self.open_drop_details)
         self.drop_details.hide()
@@ -487,22 +489,22 @@ class Window(QMainWindow):
         self.tray = QSystemTrayIcon(app_icon(64, tray=True), self)
         self.tray.setToolTip("InputBridge")
         menu = QMenu()
-        show = menu.addAction("打开 InputBridge")
+        show = menu.addAction(tr('打开 InputBridge'))
         show.triggered.connect(self.show_window)
-        menu.addAction("重新连接", self.reconnect)
+        menu.addAction(tr('重新连接'), self.reconnect)
         menu.addSeparator()
-        self.input_action = menu.addAction('键鼠共享')
+        self.input_action = menu.addAction(tr('键鼠共享'))
         self.input_action.setCheckable(True)
         self.input_action.triggered.connect(self.toggle_input)
-        self.pause_action = menu.addAction("文件共享")
+        self.pause_action = menu.addAction(tr('文件共享'))
         self.pause_action.setCheckable(True)
         self.pause_action.setChecked(not service.paused)
         self.pause_action.triggered.connect(self.toggle_files)
         menu.aboutToShow.connect(self.sync_tray)
         menu.addSeparator()
-        self.history = menu.addAction('上次拖放明细', self.open_drop_details)
+        self.history = menu.addAction(tr('上次拖放明细'), self.open_drop_details)
         self.history.setVisible(False)
-        menu.addAction("退出 InputBridge", self.quit_app)
+        menu.addAction(tr('退出 InputBridge'), self.quit_app)
         self.tray.setContextMenu(menu)
         self.tray_menu = menu
         self.tray.activated.connect(lambda reason: self.show_window() if reason == QSystemTrayIcon.Trigger else None)
@@ -572,7 +574,7 @@ class Window(QMainWindow):
         if self.drag_busy():
             self.enabled.setChecked(not self.service.paused)
             self.sync_tray()
-            self.tray.showMessage('InputBridge', '拖放结束后可切换文件共享')
+            self.tray.showMessage('InputBridge', tr('拖放结束后可切换文件共享'))
             return
         self.service.set_paused(not enabled)
 
@@ -583,29 +585,30 @@ class Window(QMainWindow):
             if active:
                 try:
                     if active != self.engine.layout():
-                        self.set_input_status('布局待应用 · 请重新连接')
+                        self.set_input_status(tr('布局待应用 · 请重新连接'))
                         return
                 except (OSError, TransferError, ValueError):
                     pass
                 host = active['controller_id']
-                name = '本机主控' if host == self.service.device_id else self.service.peers.get(host, {}).get('name', '主控设备')
+                name = tr('本机主控') if host == self.service.device_id else self.service.peers.get(host, {}).get('name', tr('主控设备'))
                 if self.engine.link_state == 'Listening':
                     total = len(active['positions']) - 1
-                    self.set_input_status(f'{name} · {len(self.engine.input_peers)}/{total} 台副屏已连接键鼠')
+                    self.set_input_status(tr('{} · {}/{} 台副屏已连接键鼠').format(name, len(self.engine.input_peers), total))
                 elif self.engine.link_state == 'Connected':
-                    self.set_input_status(f'键鼠已连接 · {name}')
+                    self.set_input_status(tr('键鼠已连接 · {}').format(name))
                 elif self.engine.link_state == 'Disconnected':
-                    self.set_input_status(f'等待主控 · {name}')
+                    self.set_input_status(tr('等待主控 · {}').format(name))
                 else:
-                    self.set_input_status(f'{name} · 键鼠已启动')
+                    self.set_input_status(tr('{} · 键鼠已启动').format(name))
         elif not self.input_status.text() or not self.engine.path.exists():
-            self.set_input_status('键鼠待配置' if find_core() else '输入核心待构建')
+            self.set_input_status(tr('键鼠待配置') if find_core() else tr('输入核心待构建'))
 
     def set_input_status(self, text):
-        if text == '需要辅助功能权限' and not self.permission_timer.isActive():
+        text = tr(text)
+        if text == tr('需要辅助功能权限') and not self.permission_timer.isActive():
             self.permission_attempts = 0
             self.permission_timer.start()
-        self.input_status.setText('请先退出其他键鼠共享服务' if text.startswith('现有键鼠服务') else text)
+        self.input_status.setText(tr('请先退出其他键鼠共享服务') if text.startswith(tr('现有键鼠服务')) else text)
         self.workspace.update_view()
 
     def reconnect(self):
@@ -614,23 +617,23 @@ class Window(QMainWindow):
                 self.workspace.future or self.workspace.draft is not None):
             return
         if self.drag_busy():
-            self.set_input_status('拖放完成后可重新连接键鼠')
-            self.tray.showMessage('InputBridge', '拖放完成后可重新连接键鼠。')
+            self.set_input_status(tr('拖放完成后可重新连接键鼠'))
+            self.tray.showMessage('InputBridge', tr('拖放完成后可重新连接键鼠。'))
             return
         try:
             if not self.engine.enabled():
                 return
             layout = self.engine.layout()
             if layout and layout['version'] == 2 and layout['controller_id'] != self.service.device_id:
-                self.set_input_status('正在同步主控布局')
+                self.set_input_status(tr('正在同步主控布局'))
                 self.reconnect_task = self.service.io_pool.submit(
                     self.service.follow_input_controller, layout['controller_id'], expected_layout=layout)
                 self.reconnect_task.add_done_callback(self.reconnect_ready.emit)
             else:
                 self.engine.reconnect()
         except Exception as error:
-            self.set_input_status(str(error))
-            self.tray.showMessage('InputBridge', str(error))
+            self.set_input_status(tr(str(error)))
+            self.tray.showMessage('InputBridge', tr(str(error)))
 
     def drag_busy(self):
         return bool(self.drag.context or self.drag.incoming or self.drag.resume_delivery or self.drag.resumed_local)
@@ -646,8 +649,8 @@ class Window(QMainWindow):
             else:
                 self.refresh_engine()
         except Exception as error:
-            self.set_input_status(str(error))
-            self.tray.showMessage('主控未同步', str(error))
+            self.set_input_status(tr(str(error)))
+            self.tray.showMessage(tr('主控未同步'), tr(str(error)))
 
     def cancel_arrangement(self):
         if self.workspace.draft is None and self.workspace.selected is not None:
@@ -658,7 +661,7 @@ class Window(QMainWindow):
 
     def open_wheel_settings(self):
         dialog = QDialog(self)
-        dialog.setWindowTitle('鼠标滚轮')
+        dialog.setWindowTitle(tr('鼠标滚轮'))
         dialog.setMinimumWidth(340)
         box = QVBoxLayout(dialog)
         box.setContentsMargins(22, 20, 22, 20)
@@ -672,7 +675,7 @@ class Window(QMainWindow):
         if not self.input_switch.isEnabled() or self.workspace.draft is not None:
             return
         if self.drag_busy():
-            self.set_input_status('拖放结束后可切换键鼠状态')
+            self.set_input_status(tr('拖放结束后可切换键鼠状态'))
             return
         try:
             if self.engine.process.state() != QProcess.NotRunning:
@@ -680,7 +683,7 @@ class Window(QMainWindow):
                 return
             self.engine.start_async(prompt_permission=True)
         except (OSError, TransferError, ValueError, subprocess.SubprocessError) as error:
-            self.set_input_status(str(error))
+            self.set_input_status(tr(str(error)))
 
     def retry_permission(self):
         if self.engine.process.state() != QProcess.NotRunning or self.quitting or self.permission_attempts >= 30:
@@ -701,19 +704,19 @@ class Window(QMainWindow):
         try:
             subprocess.Popen([str(mac_drag_helper()), '--request-accessibility'], stdout=subprocess.DEVNULL)
         except OSError as error:
-            self.set_input_status(str(error))
+            self.set_input_status(tr(str(error)))
 
     def apply_saved_input(self, layout):
         try:
             if layout == self.engine.layout() and self.engine.enabled() and not self.drag_busy():
                 self.engine.reconnect()
         except (OSError, TransferError, ValueError, subprocess.SubprocessError) as error:
-            self.set_input_status(str(error))
+            self.set_input_status(tr(str(error)))
 
     def confirm_remove_peer(self, ident):
         peer = self.service.peers.get(ident)
-        if peer and QMessageBox.question(self, '取消配对',
-               '取消与「' + peer['name'] + '」的配对？',
+        if peer and QMessageBox.question(self, tr('取消配对'),
+               tr('取消与「{}」的配对？').format(peer['name']),
                QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) == QMessageBox.Yes:
             self.service.remove_peer(ident)
 
@@ -758,13 +761,13 @@ class Window(QMainWindow):
         moved = sum(row['source'] == 'moved' for row in rows)
         unresolved = sum(row['source'] in ('unknown', 'recovery') for row in rows)
         retained = len(rows) - moved - unresolved
-        outcome = [f'已保存 {saved}/{len(rows)} 项']
+        outcome = [tr('已保存 {}/{} 项').format(saved, len(rows))]
         if retained:
-            outcome.append(f'保留原件 {retained} 项')
+            outcome.append(tr('保留原件 {} 项').format(retained))
         if unresolved:
-            outcome.append(f'原件待确认 {unresolved} 项')
+            outcome.append(tr('原件待确认 {} 项').format(unresolved))
         if saved == moved == len(rows):
-            outcome = [f'已移动 {moved} 项']
+            outcome = [tr('已移动 {} 项').format(moved)]
             self.dismiss_transfer.start(4000)
         self.transfer_title.setText(' · '.join(outcome))
         self.transfer_hint.setText('')
@@ -774,14 +777,14 @@ class Window(QMainWindow):
         self.transfer.show()
 
     def open_drop_details(self):
-        destination = {'saved': '已落盘', 'failed': '落盘失败', 'unconfirmed': '落盘未确认'}
-        source = {'moved': '已移入废纸篓', 'retained': '已保留', 'recovery': '留在来源目录的暂存文件夹',
-                  'unknown': '状态待确认'}
+        destination = {'saved': tr('已落盘'), 'failed': tr('落盘失败'), 'unconfirmed': tr('落盘未确认')}
+        source = {'moved': tr('已移入废纸篓'), 'retained': tr('已保留'), 'recovery': tr('留在来源目录的暂存文件夹'),
+                  'unknown': tr('状态待确认')}
         dialog = QDialog(self)
-        dialog.setWindowTitle('拖放明细')
+        dialog.setWindowTitle(tr('拖放明细'))
         dialog.resize(600, 305)
         content = QTreeWidget(dialog)
-        content.setHeaderLabels(['文件', '目标', '原件'])
+        content.setHeaderLabels([tr('文件'), tr('目标'), tr('原件')])
         content.setRootIsDecorated(False)
         content.setUniformRowHeights(True)
         content.header().setSectionResizeMode(0, QHeaderView.Stretch)
@@ -819,7 +822,7 @@ class Window(QMainWindow):
                 return
             self.workspace.refresh()
             if self.engine.apply_layout_revocation(layout):
-                self.set_input_status('布局已更新 · 请重新连接')
+                self.set_input_status(tr('布局已更新 · 请重新连接'))
             else:
                 self.set_input_status(self.engine.layout_saved_status(layout))
         elif kind == 'drop-result':
@@ -846,20 +849,20 @@ class Window(QMainWindow):
             self.cancel.hide()
         elif kind == "preparing":
             self.begin_transfer()
-            self.transfer_title.setText("准备文件…")
+            self.transfer_title.setText(tr('准备文件…'))
             self.transfer_hint.setText("")
             self.cancel.show()
         elif kind == "offered":
             self.begin_transfer()
             self.dismiss_transfer.start(3000)
-            self.transfer_title.setText("已准备 %s 项" % event["count"])
+            self.transfer_title.setText(tr('已准备 %s 项') % event["count"])
             self.transfer_hint.setText(human_size(event["total"]))
             self.cancel.hide()
         elif kind == "receiving":
             self.begin_transfer()
             if self.clipboard:
                 self.clipboard.retire_previous_receive()
-            self.transfer_title.setText("正在接收")
+            self.transfer_title.setText(tr('正在接收'))
             self.transfer_hint.setText(event["peer"])
             self.progress.setValue(0)
             self.progress.show()
@@ -877,11 +880,11 @@ class Window(QMainWindow):
                     self.clipboard.publish(event["paths"], event["offer_id"], event.get("image", False))
                     self.service.clipboard_changed(None)
                 except OSError as error:
-                    self.apply_event({"kind": "error", "message": str(error)})
+                    self.apply_event({"kind": "error", "message": tr(str(error))})
                     return
             self.transfer.show()
             self.dismiss_transfer.start(3500)
-            self.transfer_title.setText("已接收图片" if event.get("image") else "已接收 %s 项" % len(event["paths"]))
+            self.transfer_title.setText(tr('已接收图片') if event.get("image") else tr('已接收 %s 项') % len(event["paths"]))
             self.transfer_hint.setText("")
             self.progress.hide()
             self.cancel.hide()
@@ -889,8 +892,9 @@ class Window(QMainWindow):
             self.begin_transfer()
             if kind == "cancelled":
                 self.dismiss_transfer.start(3000)
-            self.transfer_title.setText("传输失败" if kind == "error" else "已取消")
-            self.transfer_hint.setText(event.get("message", ""))
+            self.transfer_title.setText(tr('传输失败') if kind == "error" else tr('已取消'))
+            self.transfer_hint.setTextFormat(Qt.PlainText)
+            self.transfer_hint.setText(tr(event.get("message", "")))
             self.progress.hide()
             self.cancel.hide()
 

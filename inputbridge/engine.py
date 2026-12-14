@@ -1,4 +1,5 @@
 """Own input-core lifecycle and configuration; no installed Deskflow dependency."""
+from .i18n import tr
 import json
 import os
 from pathlib import Path
@@ -21,31 +22,31 @@ ID = re.compile(r'^[0-9a-f]{32}$')
 
 def screen_name(device_id):
     if not isinstance(device_id, str) or not ID.fullmatch(device_id):
-        raise TransferError('设备 ID 无效')
+        raise TransferError(tr('设备 ID 无效'))
     return 'ib-' + device_id
 
 
 def validate_layout(value, local_id, peer_ids):
     if not isinstance(value, dict) or type(value.get('version')) is not int or value['version'] not in {1, 2}:
-        raise TransferError('布局版本无效')
+        raise TransferError(tr('布局版本无效'))
     version = value['version']
     positions = value.get('positions')
     if not isinstance(positions, dict) or not 2 <= len(positions) <= 8:
-        raise TransferError('请选择要连接的电脑')
+        raise TransferError(tr('请选择要连接的电脑'))
     controller = value.get('controller_id')
     screen_name(controller)
     if local_id not in positions or controller not in positions:
-        raise TransferError('布局必须包含本机和键鼠所在电脑')
+        raise TransferError(tr('布局必须包含本机和键鼠所在电脑'))
     if not layout_peer_ids(value, local_id) <= set(peer_ids):
-        raise TransferError('布局包含未配对设备')
+        raise TransferError(tr('布局包含未配对设备'))
     occupied = set()
     for device_id, point in positions.items():
         screen_name(device_id)
         if (not isinstance(point, list) or len(point) != 2 or
                 any(type(n) is not int or not -4 <= n <= 4 for n in point)):
-            raise TransferError('设备位置无效')
+            raise TransferError(tr('设备位置无效'))
         if tuple(point) in occupied:
-            raise TransferError('每台电脑需要独立的位置')
+            raise TransferError(tr('每台电脑需要独立的位置'))
         occupied.add(tuple(point))
     reached = {tuple(positions[local_id])}
     while True:
@@ -54,7 +55,7 @@ def validate_layout(value, local_id, peer_ids):
             break
         reached |= adjacent
     if reached != occupied:
-        raise TransferError('请将屏幕相邻摆放')
+        raise TransferError(tr('请将屏幕相邻摆放'))
     return {'version': version, 'controller_id': controller, 'positions': positions}
 
 
@@ -106,7 +107,7 @@ def core_environment(binary):
         if not files or any(not (runtime / name).is_file() for name in files):
             raise ValueError('incomplete runtime')
     except (KeyError, OSError, TypeError, ValueError) as error:
-        raise TransferError('内置输入核心的 Qt 组件不完整，请重新安装') from error
+        raise TransferError(tr('内置输入核心的 Qt 组件不完整，请重新安装')) from error
 
     for name in environment.keys():
         if name.startswith('DYLD_') or name in {
@@ -114,6 +115,11 @@ def core_environment(binary):
             'QT_STYLE_OVERRIDE',
         }:
             environment.remove(name)
+    # A frozen Linux GUI prepends its PySide directories to LD_LIBRARY_PATH.
+    # The input process must resolve its *own* private Qt via its rpath.
+    if sys.platform.startswith('linux') and getattr(sys, 'frozen', False):
+        environment.remove('LD_LIBRARY_PATH')
+        environment.remove('LD_LIBRARY_PATH_ORIG')
     plugins = runtime / 'plugins'
     environment.insert('QT_PLUGIN_PATH', str(plugins))
     environment.insert('QT_QPA_PLATFORM_PLUGIN_PATH', str(plugins / 'platforms'))
@@ -169,7 +175,7 @@ def write_core_settings(service, layout):
         settings.setValue('computer_' + name + '/name', name)
     settings.sync()
     if settings.status() != QSettings.NoError:
-        raise OSError('无法写入输入核心配置')
+        raise OSError(tr('无法写入输入核心配置'))
     os.chmod(path, 0o600)
     return mode, path
 
@@ -209,8 +215,8 @@ class InputEngine(QObject):
 
     def layout_saved_status(self, saved_layout):
         if self.active_layout is not None and self.active_layout != saved_layout:
-            return '布局已保存，重新启用键鼠后生效'
-        return '布局已保存'
+            return tr('布局已保存，重新启用键鼠后生效')
+        return tr('布局已保存')
 
     def apply_layout_revocation(self, layout):
         active = self.active_layout
@@ -243,13 +249,13 @@ class InputEngine(QObject):
         if self.reconnecting:
             QTimer.singleShot(0, self.restart_core)
             return
-        self.status_changed.emit('键鼠已停止' if requested or exit_status == QProcess.NormalExit
-                                 else '输入核心意外退出 · 可重新连接')
+        self.status_changed.emit(tr('键鼠已停止') if requested or exit_status == QProcess.NormalExit
+                                 else tr('输入核心意外退出 · 可重新连接'))
 
     def process_error(self, error):
         if error == QProcess.FailedToStart:
             self.active_layout = None
-        self.status_changed.emit('输入核心启动失败')
+        self.status_changed.emit(tr('输入核心启动失败'))
 
     def revoke_removed_peers(self):
         with self.service.lock:
@@ -266,7 +272,7 @@ class InputEngine(QObject):
     def start(self):
         layout = self.layout()
         if layout is None:
-            raise TransferError('请先设置屏幕布局')
+            raise TransferError(tr('请先设置屏幕布局'))
         self.launch(layout, self.preflight())
 
     def start_async(self, prompt_permission=False):
@@ -274,11 +280,11 @@ class InputEngine(QObject):
             return
         layout = self.layout()
         if layout is None:
-            raise TransferError('请先设置屏幕布局')
+            raise TransferError(tr('请先设置屏幕布局'))
         future = self.service.io_pool.submit(self.preflight)
         self.start_request = (future, layout, prompt_permission)
         future.add_done_callback(self.preflight_ready.emit)
-        self.status_changed.emit('正在启动键鼠')
+        self.status_changed.emit(tr('正在启动键鼠'))
 
     def finish_start(self, future):
         if not self.start_request or future is not self.start_request[0]:
@@ -297,15 +303,15 @@ class InputEngine(QObject):
     def preflight(self):
         binary = find_core()
         if binary is None:
-            raise TransferError('内置输入核心尚未构建')
+            raise TransferError(tr('内置输入核心尚未构建'))
         if sys.platform == 'darwin':
             helper = mac_drag_helper()
             capabilities = json.loads(subprocess.check_output([str(helper), '--capabilities'], text=True, timeout=3))
             if not capabilities['accessibilityGranted']:
-                raise PermissionError('需要辅助功能权限')
+                raise PermissionError(tr('需要辅助功能权限'))
         if sys.platform != 'win32' and subprocess.run(
                 ['pgrep', '-x', 'deskflow-core'], capture_output=True, timeout=1).returncode == 0:
-            raise TransferError('现有键鼠服务仍在运行，请完成切换后启用')
+            raise TransferError(tr('现有键鼠服务仍在运行，请完成切换后启用'))
         environment = core_environment(binary)
         if sys.platform == 'darwin':
             bits, _ = self.wheel_policy(scroll.load(self.service.profile))
@@ -314,11 +320,11 @@ class InputEngine(QObject):
 
     def launch(self, layout, prepared):
         if self.process.state() != QProcess.NotRunning:
-            raise TransferError('请先停止当前输入核心')
+            raise TransferError(tr('请先停止当前输入核心'))
         binary, environment = prepared
         with self.service.lock:
             if layout != self.layout():
-                raise TransferError('布局已修改，请重新启用键鼠')
+                raise TransferError(tr('布局已修改，请重新启用键鼠'))
             mode, settings = write_core_settings(self.service, layout)
         environment.insert('INPUTBRIDGE_EVENTS', '1')
         environment.insert('INPUTBRIDGE_ASSET_CLIPBOARD', '1')
@@ -329,7 +335,7 @@ class InputEngine(QObject):
         self.active_layout = layout
         self.process.start()
         atomic_json(self.enabled_path, {'enabled': True})
-        self.status_changed.emit('正在启动键鼠')
+        self.status_changed.emit(tr('正在启动键鼠'))
 
     @staticmethod
     def wheel_policy(value):
@@ -349,7 +355,7 @@ class InputEngine(QObject):
         settings = scroll.save(self.service.profile, value)
         bits, blocked = self.wheel_policy(settings)
         if self.process.state() != QProcess.Running:
-            return '滚轮设置已保存' if not blocked else '已保存，退出 Mos 后再启用键鼠'
+            return tr('滚轮设置已保存') if not blocked else tr('已保存，退出 Mos 后再启用键鼠')
         from PySide6.QtNetwork import QLocalSocket
         socket = QLocalSocket()
         socket.connectToServer('inputbridge-core')
@@ -359,10 +365,10 @@ class InputEngine(QObject):
                 socket.flush()
                 if socket.bytesAvailable() or socket.waitForReadyRead(180):
                     if b'ok' in bytes(socket.readAll()).splitlines():
-                        return '已应用' if not blocked else '退出 Mos，再点一次应用'
+                        return tr('已应用') if not blocked else tr('退出 Mos，再点一次应用')
         finally:
             socket.disconnectFromServer()
-        return '已保存，重新启用键鼠后生效'
+        return tr('已保存，重新启用键鼠后生效')
 
     def restore(self):
         if self.enabled():
@@ -381,7 +387,7 @@ class InputEngine(QObject):
             self.start_async()
             return
         self.reconnecting = True
-        self.status_changed.emit('正在重连键鼠')
+        self.status_changed.emit(tr('正在重连键鼠'))
         self.request_process_stop()
 
     def stop_async(self):
@@ -389,9 +395,9 @@ class InputEngine(QObject):
         self.reconnecting = False
         self.start_request = None
         if self.process.state() == QProcess.NotRunning:
-            self.status_changed.emit('键鼠已停止')
+            self.status_changed.emit(tr('键鼠已停止'))
         elif not self.stopping:
-            self.status_changed.emit('正在停止键鼠')
+            self.status_changed.emit(tr('正在停止键鼠'))
             self.request_process_stop()
 
     def request_process_stop(self):
@@ -453,12 +459,12 @@ class InputEngine(QObject):
     def arm_file_drag(self, enabled=True):
         from PySide6.QtNetwork import QLocalSocket
         if self.process.state() != QProcess.Running:
-            raise TransferError('输入核心尚未运行')
+            raise TransferError(tr('输入核心尚未运行'))
         socket = QLocalSocket(self)
         socket.connectToServer('inputbridge-core')
         if not socket.waitForConnected(100):
             socket.deleteLater()
-            raise TransferError('无法连接输入核心')
+            raise TransferError(tr('无法连接输入核心'))
         socket.write(b'file-drag=' + (b'1' if enabled else b'0') + b'\n')
         socket.waitForBytesWritten(100)
         socket.disconnectFromServer()

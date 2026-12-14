@@ -1,4 +1,5 @@
 """Connect real edge drags, native input focus, and authenticated file sessions."""
+from .i18n import tr
 import base64
 import os
 from pathlib import Path
@@ -55,7 +56,7 @@ class DragBridge(QObject):
             position = entry.get('feedback_position')
             if position is not None and not entry['record']['cancel'].is_set():
                 roots = entry['record']['manifest']['roots']
-                name = roots[0] if len(roots) == 1 else f'{len(roots)} 个项目'
+                name = roots[0] if len(roots) == 1 else tr('{} 个项目').format(len(roots))
                 self.window.drop_progress.update_drop(drag_id, position, name, entry['received'], total,
                                                       entry['future'].done())
                 return
@@ -92,7 +93,7 @@ class DragBridge(QObject):
         now = time.monotonic()
         if now >= context['deadline']:
             self.cancel_drag(context['id'], notify=True)
-            self.window.transfer_title.setText('拖放已超时')
+            self.window.transfer_title.setText(tr('拖放已超时'))
         elif (context.get('armed') and not context.get('crossed') and not context.get('released') and
               self.controls_input() and now - self.last_arm > .5):
             try:
@@ -206,7 +207,7 @@ class DragBridge(QObject):
         if not self.native or not peer_id or self.context or self.service.paused:
             return
         if self.service.remote_paused.get(peer_id) or self.service.online.get(peer_id) is False:
-            self.window.set_input_status('目标设备未开启文件共享')
+            self.window.set_input_status(tr('目标设备未开启文件共享'))
             return
         layout = self.engine.active_layout
         if not layout or peer_id not in self.service.peers:
@@ -225,7 +226,7 @@ class DragBridge(QObject):
                         'paths': paths,
                         'deadline': time.monotonic() + 45}
         self.window.begin_transfer()
-        self.window.transfer_title.setText('准备拖放')
+        self.window.transfer_title.setText(tr('准备拖放'))
         self.window.transfer_hint.setText('')
 
         def prepare():
@@ -270,7 +271,7 @@ class DragBridge(QObject):
         self.clear_context(drag_id)
         self.resumed_local = drag_id
         self.resume_snapshot = context.get('snapshot')
-        self.window.transfer_title.setText('已回到来源屏')
+        self.window.transfer_title.setText(tr('已回到来源屏'))
         self.window.dismiss_transfer.start(3000)
         self.native.resume_local(drag_id, context['paths'], context['manifest'])
         QTimer.singleShot(90000, lambda: self.cancel_drag(drag_id)
@@ -484,7 +485,7 @@ class DragBridge(QObject):
             if not self.context or self.context['id'] == drag_id:
                 self.clear_context(drag_id)
                 self.window.dismiss_transfer.start(3500)
-                self.window.transfer_title.setText('拖放完成' if kind == 'drag-finish' else '已复制 · 源文件保留')
+                self.window.transfer_title.setText(tr('拖放完成') if kind == 'drag-finish' else tr('已复制 · 源文件保留'))
         elif kind == 'drag-return':
             context = self.context
             if not context and self.remote_gesture and self.remote_gesture['id'] == drag_id:
@@ -525,7 +526,7 @@ class DragBridge(QObject):
             if kind == 'drag-promise-result' and isinstance(self.native, MacDrag):
                 message = {'op': 'written', 'drag': drag_id, 'index': event['index']}
                 if event['result'] != 'saved':
-                    message['error'] = '未确认目标保存，源文件已保留'
+                    message['error'] = tr('未确认目标保存，源文件已保留')
                 self.native.send(message)
             entry = self.incoming.get(drag_id)
             if entry:
@@ -542,7 +543,7 @@ class DragBridge(QObject):
     def begin(self, drag_id):
         self.service.drags.trace('native-begin', drag_id)
         if not self.native:
-            raise TransferError('原生拖放尚未启用')
+            raise TransferError(tr('原生拖放尚未启用'))
         record = self.service.drags.incoming.get(drag_id)
         if record is None or drag_id in self.incoming:
             return
@@ -570,7 +571,7 @@ class DragBridge(QObject):
                 self.service.emit('drag-receive-error', drag_id=drag_id)
         future.add_done_callback(receive_done)
         self.window.begin_transfer()
-        self.window.transfer_title.setText('正在拖放')
+        self.window.transfer_title.setText(tr('正在拖放'))
         self.window.transfer_hint.setText('')
         if isinstance(self.native, MacDrag):
             entries = {e['path']: e for e in manifest['entries']}
@@ -613,10 +614,10 @@ class DragBridge(QObject):
                     return
                 if result != 'dropped' and not entry.get('saving'):
                     entry['record']['cancel'].set()
-                    self.window.transfer_title.setText('拖放已取消')
+                    self.window.transfer_title.setText(tr('拖放已取消'))
                     self.window.dismiss_transfer.start(3000)
                 else:
-                    self.window.transfer_title.setText('已放下')
+                    self.window.transfer_title.setText(tr('已放下'))
                     self.track_drop_feedback(entry)
                 self.clear_context(drag_id)
                 entry['ended'] = True
@@ -636,7 +637,7 @@ class DragBridge(QObject):
     def write_direct(self, drag_id, path):
         entry = self.incoming.get(drag_id)
         if not entry or entry.get('saving') or entry['record']['cancel'].is_set():
-            raise TransferError('拖放已取消')
+            raise TransferError(tr('拖放已取消'))
         entry['saving'] = True
         entry['move_target'] = True
         self.track_drop_feedback(entry)
@@ -662,7 +663,7 @@ class DragBridge(QObject):
         entry = self.incoming.get(drag_id)
         if not entry or type(index) is not int or not 0 <= index < len(entry['record']['manifest']['roots']):
             if isinstance(self.native, MacDrag) and type(index) is int:
-                self.native.send({'op': 'written', 'drag': drag_id, 'index': index, 'error': '拖放已取消'})
+                self.native.send({'op': 'written', 'drag': drag_id, 'index': index, 'error': tr('拖放已取消')})
             return
         if index in entry['requested']:
             return

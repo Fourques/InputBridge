@@ -1,4 +1,5 @@
 """The screen map uses the same grid as the input engine."""
+from .i18n import tr
 from PySide6.QtCore import QEvent, QPoint, QRect, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QAbstractButton, QApplication, QWidget
@@ -83,7 +84,7 @@ class ScreenTile(QAbstractButton):
                 font.setPixelSize(12)
                 font.setWeight(QFont.Normal)
                 painter.setFont(font)
-                painter.setPen(tone('#bd251c', '#ff8178') if '未连接' in self.role else tone('#68686c', '#bfbfc4'))
+                painter.setPen(tone('#bd251c', '#ff8178') if tr('未连接') in self.role else tone('#68686c', '#bfbfc4'))
                 painter.drawText(rect.translated(0, 20), Qt.AlignCenter, painter.fontMetrics().elidedText(
                     self.role, Qt.ElideRight, int(rect.width())))
         painter.end()
@@ -97,7 +98,7 @@ class ScreenMap(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setMinimumHeight(155)
-        self.setAccessibleName('电脑屏幕布局')
+        self.setAccessibleName(tr('电脑屏幕布局'))
         self.wallpaper = panorama()
         self.controller = None
         self.targets = set()
@@ -130,7 +131,7 @@ class ScreenMap(QWidget):
                 tile.clicked.connect(lambda _checked, device=ident: self.selected_screen.emit(device))
                 tile.show()
             tile = self.tiles[ident]
-            name = names.get(ident, '其他屏幕')
+            name = names.get(ident, tr('其他屏幕'))
             role = roles.get(ident, '')
             tile.setText(name)
             tile.setChecked(ident == selected)

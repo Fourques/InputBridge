@@ -1,0 +1,83 @@
+import json
+from html.parser import HTMLParser
+from pathlib import Path
+import runpy
+import tempfile
+import unittest
+from urllib.parse import urlsplit
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Page(HTMLParser):
+    def __init__(self, text):
+        super().__init__()
+        self.links, self.ids, self.languages = [], set(), set()
+        self.schema = None
+        self.feed(text)
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if 'id' in a:
+            self.ids.add(a['id'])
+        if 'hreflang' in a:
+            self.languages.add(a['hreflang'])
+        for key in ('href', 'src'):
+            if key in a:
+                self.links.append(urlsplit(a[key]))
+
+    def handle_data(self, data):
+        if self.lasttag == 'script' and data.startswith('{'):
+            self.schema = json.loads(data)
+
+
+class SiteTests(unittest.TestCase):
+    def test_bilingual_routes_and_privacy(self):
+        generator = runpy.run_path(str(ROOT/'scripts/build_site.py'))
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp)
+            generator['build'](dest)
+            pages = {}
+            for p in dest.glob('*.html'):
+                text = p.read_text(encoding='utf-8')
+                self.assertNotIn('[[', text)
+                self.assertNotIn('@@', text)
+                page = pages[p.name] = Page(text)
+                self.assertEqual(page.languages, {'en','zh-Hans','x-default'})
+                self.assertIn(page.schema['@type'], ('SoftwareApplication','TechArticle'))
+            self.assertEqual(len(pages), 14)
+            for name, page in pages.items():
+                for link in page.links:
+                    if link.scheme:
+                        self.assertEqual(link.scheme, 'https')
+                        continue
+                    target = link.path or name
+                    self.assertTrue((dest/target).is_file(),target)
+                    if link.fragment:
+                        self.assertIn(link.fragment, pages[target].ids)
+            urls = {element[0].text for element in ET.parse(dest/'sitemap.xml').getroot()}
+            self.assertEqual(urls, {p.schema['url'] for p in pages.values()})
+            js = (dest/'demo.js').read_text(encoding='utf-8')
+            for token in ['navigator.clipboard', 'fetch(', 'XMLHttpRequest', 'localStorage', 'sendBeacon', 'FileReader']:
+                self.assertNotIn(token, js)
+
+    def test_snapshot_excludes_source_and_escapes_referrers(self):
+        metrics = runpy.run_path(str(ROOT/'scripts/traffic.py'))
+        fixture = {'': {'stargazers_count':1, 'forks_count':0},
+                   '/traffic/views':{'views':[], 'uniques':0},
+                   '/traffic/clones':{'clones':[], 'uniques':0},
+                   '/traffic/popular/referrers':[{'referrer':'<unknown>', 'count':2}],
+                   '/releases/latest':{'tag_name':'test','assets':[
+                       {'name':'source.tar.gz','download_count':42},
+                       {'name':'sample.dmg','download_count':3}]}}
+        data = metrics['collect'](fixture.get)
+        self.assertEqual(data['installers'],3)
+        self.assertIn('&lt;unknown&gt;',metrics['report'](data))
+
+    def test_cask_rejects_local_versions_and_invalid_hashes(self):
+        cask = runpy.run_path(str(ROOT/'packaging/cask.py'))['cask']
+        for version, sha in [('0.2.1.dev1','a'*64), ('0.2.1','local')]:
+            with self.assertRaises(ValueError):
+                cask(version,sha)
+        self.assertIn('#{version}-macos-arm64.dmg',cask('1.0.0','a'*64))

@@ -11,6 +11,7 @@ from PySide6.QtCore import QByteArray, QEventLoop, QMetaType, QMimeData, QMimeDa
 from PySide6.QtGui import QColor, QCursor, QDrag, QGuiApplication, QPainter, QPen, QPixmap, QPolygon
 from PySide6.QtWidgets import QWidget
 
+from .i18n import tr
 from .files import TransferError
 from .images import MAX_PREVIEW_BYTES, decode_raster
 
@@ -57,7 +58,7 @@ def draw_file_icon(painter, category):
 def drag_pixmap(manifest):
     roots = set(manifest["roots"])
     entries = [entry for entry in manifest["entries"] if entry["path"] in roots]
-    label = f'{len(entries)} 项'
+    label = tr('{} 项').format(len(entries))
     badge = ''
     category = 'multiple'
     thumbnail = None
