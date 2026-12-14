@@ -1,6 +1,6 @@
 # Windows x64 开发构建
 
-在 Windows x64 的 Visual Studio 2022 开发者命令提示符中运行。需要 MSVC C++ 工具链、Windows SDK、Git、Python 3.11、CMake、Ninja、tar，以及 x64 OpenSSL 3 开发目录。目录应包含 `include/openssl/ssl.h`、导入库和运行时 DLL。`windows-native.yml` 使用 Deskflow 源码指定的 vcpkg 基线 `d5ec528843d29e3a52d745a64b469f810b2cedbf` 构建 OpenSSL 3.4.1。该版本用于复验固定输入。端口文件校验 OpenSSL 归档的 SHA-512。CI 使用 Windows Server 2022 镜像提供的 MSVC、Windows SDK、CMake、Ninja。vcpkg 工具由上述固定提交引导安装，其余工具，这些工具随镜像更新。
+在 Windows x64 的 Visual Studio 2022 开发者命令提示符中运行。需要 MSVC C++ 工具链、Windows SDK、Git、Python 3.11、CMake、Ninja、tar，以及 x64 OpenSSL 3 开发目录。目录应包含 `include/openssl/ssl.h`、导入库和运行时 DLL。`windows-native.yml` 使用独立固定的 vcpkg 基线 `d07e37a8b507a250a09696253b41e1a82df0240e` 构建 OpenSSL 3.5.10。该版本用于复验固定输入。端口文件校验 OpenSSL 归档的 SHA-512。CI 使用 Windows Server 2022 镜像提供的 MSVC、Windows SDK、CMake、Ninja。vcpkg 工具由上述固定提交引导安装，其余工具随镜像更新。
 
 ### 编译并检查输入核心
 
