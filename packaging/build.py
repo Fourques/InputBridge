@@ -174,7 +174,7 @@ def smoke_windows_core(out, core):
     config.write_text('section: links\n  ib-a:\n    right = ib-b\n  ib-b:\n    left = ib-a\nend\n')
     env = os.environ.copy()
     plugins = core.parent / 'qt/plugins'
-    env['PATH'] = str(Path(env['SystemRoot']) / 'System32')
+    env['PATH'] = str(Path(os.environ['SYSTEMROOT']) / 'System32')
     env['QT_PLUGIN_PATH'] = str(plugins)
     env['QT_QPA_PLATFORM_PLUGIN_PATH'] = str(plugins / 'platforms')
     env['QT_QPA_PLATFORM'] = 'offscreen'
