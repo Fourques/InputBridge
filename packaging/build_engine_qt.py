@@ -61,10 +61,13 @@ def main():
     flags = [
         '-DFEATURE_mimetype_database=OFF', '-DQT_BUILD_EXAMPLES=OFF',
         '-DQT_BUILD_TESTS=OFF', '-DQT_BUILD_BENCHMARKS=OFF',
-        '-DFEATURE_sql=OFF', '-DFEATURE_printsupport=OFF', '-DFEATURE_opengl=OFF',
+        '-DFEATURE_sql=OFF', '-DFEATURE_printsupport=OFF',
     ]
     if sys.platform == 'win32':
-        flags.extend(['-DCMAKE_C_COMPILER=cl', '-DCMAKE_CXX_COMPILER=cl'])
+        # Qt 6.7's Windows QPA plugin references QOpenGLStaticContext.
+        flags.extend(['-DCMAKE_C_COMPILER=cl', '-DCMAKE_CXX_COMPILER=cl', '-DFEATURE_opengl=ON'])
+    else:
+        flags.append('-DFEATURE_opengl=OFF')
     if sys.platform == 'linux':
         # Distinct ELF sonames keep the core's symbol versions and prevent the
         # loader from substituting the ordinary system or PySide Qt libraries.

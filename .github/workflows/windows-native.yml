@@ -50,7 +50,7 @@ jobs:
         id: sdk
         with:
           path: ${{ runner.temp }}/ibqt/sdk
-          key: win2022-qt673-no-mime-v2
+          key: win2022-qt673-gl-no-mime-v3
       - name: Download locked QtBase source
         if: steps.sdk.outputs.cache-hit != 'true'
         shell: pwsh
@@ -70,7 +70,7 @@ jobs:
         if: steps.sdk.outputs.cache-hit != 'true'
         with:
           path: ${{ runner.temp }}/ibqt/sdk
-          key: win2022-qt673-no-mime-v2
+          key: win2022-qt673-gl-no-mime-v3
       - name: Build and check the core
         shell: cmd
         run: |
