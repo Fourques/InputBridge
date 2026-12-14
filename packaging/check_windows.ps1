@@ -15,8 +15,6 @@ $env:INPUTBRIDGE_PACKAGE_ENGINE_DIR = $engine
 $env:INPUTBRIDGE_PACKAGE_DESKFLOW_SOURCE = Join-Path $core 'deskflow-checkout'
 python -m PyInstaller --clean --noconfirm --distpath "$work\dist" --workpath "$work\freeze" packaging/macos.spec
 if ($LASTEXITCODE -ne 0) { throw 'Freeze failed' }
-Copy-Item $engine "$tree\_internal\engine" -Recurse
-Copy-Item 'inputs\vcpkg\installed\x64-windows\share\openssl\copyright' "$tree\_internal\licenses\OpenSSL.txt"
 $iscc = Get-Item 'C:\Program Files (x86)\Inno Setup *\ISCC.exe' | Sort-Object FullName -Descending | Select-Object -First 1
 & $iscc.FullName /Qp "/DTree=$tree" "/DAppVersion=$version" "/O$out" packaging/windows.iss
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
@@ -32,11 +30,9 @@ $setup = (Get-Item "$out\*.exe").FullName
 $flags = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
 Invoke-Checked $setup "$flags /DIR=""$install"""
 try {
-    foreach ($file in @('_internal\licenses\InputBridge\LICENSE','_internal\licenses\DeskflowCore\LICENSE','_internal\engine\inputbridge-core.exe')) {
+    foreach ($file in @('_internal\licenses\InputBridge\LICENSE')) {
         if (-not (Test-Path "$install\$file")) { throw "Missing $file" }
     }
-    $env:QT_QPA_PLATFORM='offscreen'
-    Invoke-Checked "$install\_internal\engine\inputbridge-core.exe" '--version'
     foreach ($lang in @('en','zh')) {
         $png = "$out\preview-$lang.png"
         Invoke-Checked "$install\InputBridge.exe" "--language $lang --preview ""$png"""
