@@ -77,3 +77,10 @@ runtime, bootloader, optional plugins and nested third-party code before any
 public binary release. This audit does not assume that an externally installed
 or system library is a redistribution exception for every target.
 See [license review](docs/Licensing.md) and the [release checklist](docs/Release.md).
+
+### Windows font fallback
+
+The Windows QA installer includes an unmodified copy of [Noto Sans CJK SC Regular](https://github.com/notofonts/noto-cjk/tree/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans)
+and its [SIL Open Font License 1.1](https://github.com/notofonts/noto-cjk/blob/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/LICENSE)
+under `_internal/fonts`. The packaging script checks both file hashes.
+The font is loaded in the application process only when needed for Chinese.

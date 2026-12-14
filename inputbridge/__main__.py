@@ -42,13 +42,32 @@ def main():
     if args.preview:
         # Only opt in to X11 for an explicit isolated-display package test.
         platform = "xcb" if sys.platform.startswith("linux") and os.getenv("INPUTBRIDGE_X11_PREVIEW") == "1" else "offscreen"
-        os.environ["QT_QPA_PLATFORM"] = platform
+        # Qt's offscreen plugin has no Windows font database on clean runners.
+        os.environ["QT_QPA_PLATFORM"] = "windows" if sys.platform == "win32" else platform
     from PySide6.QtCore import QLockFile, QTimer
     from PySide6.QtWidgets import QApplication, QMessageBox
     from .desktop import apply_theme, Window, best_lan_address
     from .service import Service
     app = QApplication(sys.argv[:1])
     language = configure(args.language)
+    if sys.platform == "win32":
+        from PySide6.QtGui import QFont, QFontDatabase, QFontMetrics
+        font = QFont("Segoe UI")
+        if language == "zh":
+            if "Microsoft YaHei UI" in QFontDatabase.families():
+                font = QFont("Microsoft YaHei UI")
+            elif getattr(sys, "frozen", False):
+                face = Path(sys._MEIPASS) / "fonts" / "NotoSansCJKsc-Regular.otf"
+                index = QFontDatabase.addApplicationFont(str(face))
+                families = QFontDatabase.applicationFontFamilies(index) if index >= 0 else []
+                if families:
+                    font = QFont(families[0])
+        app.setFont(font)
+        if args.preview:
+            sample = "InputBridge" + ("键鼠文件" if language == "zh" else "")
+            metrics = QFontMetrics(font)
+            if not all(metrics.inFont(ch) for ch in sample):
+                raise RuntimeError("Windows preview is missing required glyphs")
     from PySide6.QtCore import QLibraryInfo, QTranslator
     qt_translator = QTranslator(app)
     if language == 'zh' and qt_translator.load('qtbase_zh_CN', QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
@@ -82,6 +101,8 @@ def main():
         app.styleHints().colorSchemeChanged.connect(theme_changed)
         if not args.preview:
             QTimer.singleShot(0, window.engine.restore)
+        if args.preview and sys.platform == "win32":
+            window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
         if args.preview or not args.background or not service.peers or not window.tray.isVisible():
             window.show()
         if args.preview:
