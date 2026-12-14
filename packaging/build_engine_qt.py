@@ -45,7 +45,15 @@ def main():
         p.error('QtBase source does not match the pinned SHA-256')
     out = a.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    run('tar', '-xf', archive, '-C', out)
+    if sys.platform == 'win32':
+        # Avoid invoking MSYS tar with a drive-qualified path on Windows.
+        import tarfile
+        print("Unpacking verified QtBase source", flush=True)
+        with tarfile.open(archive, 'r:xz') as bundle:
+            bundle.extractall(out, filter='data')
+        print("QtBase unpacked", flush=True)
+    else:
+        run('tar', '-xf', archive, '-C', out)
     source = out/f'qtbase-everywhere-src-{VERSION}'
     patches = []
     sdk = out/'sdk'

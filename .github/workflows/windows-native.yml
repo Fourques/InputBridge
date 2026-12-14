@@ -26,20 +26,13 @@ jobs:
           path: inputs/vcpkg
           persist-credentials: false
       - uses: actions/cache/restore@v4
-        id: sdk
+        id: ssl
         with:
-          path: |
-            ${{ runner.temp }}\ibqt\sdk
-            inputs\vcpkg\installed
-          key: win2022-qt673-openssl-d07e37a-v1
-      - name: Download locked QtBase source
-        if: steps.sdk.outputs.cache-hit != 'true'
-        shell: pwsh
-        run: |
-          $qt = (Get-Content third_party/SOURCE-MATERIALS.json -Raw | ConvertFrom-Json).archives | Where-Object component -eq QtBase
-          Invoke-WebRequest $qt.url -OutFile (Join-Path inputs $qt.file)
-      - name: Build dependencies
-        if: steps.sdk.outputs.cache-hit != 'true'
+          path: inputs/vcpkg/installed
+          key: win2022-openssl-d07e37a-v1
+      - name: Build OpenSSL
+        timeout-minutes: 20
+        if: steps.ssl.outputs.cache-hit != 'true'
         shell: cmd
         run: |
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
@@ -48,14 +41,36 @@ jobs:
           set "VCPKG_ROOT=%CD%\inputs\vcpkg"
           call inputs\vcpkg\bootstrap-vcpkg.bat -disableMetrics || exit /b 1
           inputs\vcpkg\vcpkg.exe install openssl:x64-windows --classic --disable-metrics || exit /b 1
+      - uses: actions/cache/save@v4
+        if: steps.ssl.outputs.cache-hit != 'true'
+        with:
+          path: inputs/vcpkg/installed
+          key: win2022-openssl-d07e37a-v1
+      - uses: actions/cache/restore@v4
+        id: sdk
+        with:
+          path: ${{ runner.temp }}/ibqt/sdk
+          key: win2022-qt673-no-mime-v2
+      - name: Download locked QtBase source
+        if: steps.sdk.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $qt = (Get-Content third_party/SOURCE-MATERIALS.json -Raw | ConvertFrom-Json).archives | Where-Object component -eq QtBase
+          Invoke-WebRequest $qt.url -OutFile (Join-Path inputs $qt.file)
+      - name: Compile isolated QtBase SDK
+        timeout-minutes: 80
+        if: steps.sdk.outputs.cache-hit != 'true'
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cmake --version
+          ninja --version
           python packaging/build_engine_qt.py --source inputs/qtbase-everywhere-src-6.7.3.tar.xz --out "%RUNNER_TEMP%\ibqt" --jobs 4 --cmake-arg=-DCMAKE_POLICY_VERSION_MINIMUM=3.5 || exit /b 1
       - uses: actions/cache/save@v4
         if: steps.sdk.outputs.cache-hit != 'true'
         with:
-          path: |
-            ${{ runner.temp }}\ibqt\sdk
-            inputs\vcpkg\installed
-          key: win2022-qt673-openssl-d07e37a-v1
+          path: ${{ runner.temp }}/ibqt/sdk
+          key: win2022-qt673-no-mime-v2
       - name: Build and check the core
         shell: cmd
         run: |
