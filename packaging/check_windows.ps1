@@ -13,8 +13,21 @@ $install = Join-Path $work 'Test 安装'
 New-Item -ItemType Directory -Path $out | Out-Null
 $env:INPUTBRIDGE_PACKAGE_ENGINE_DIR = $engine
 $env:INPUTBRIDGE_PACKAGE_DESKFLOW_SOURCE = Join-Path $core 'deskflow-checkout'
+# App-local fallback for Windows installations without Simplified Chinese fonts.
+$fonts = New-Item -ItemType Directory -Path "$work\fonts"
+$base = 'https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans'
+$expected = @{
+    'OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf' = '2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b'
+    'LICENSE' = '6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2'
+}
+foreach ($entry in $expected.GetEnumerator()) {
+    $target = Join-Path $fonts.FullName (Split-Path $entry.Key -Leaf)
+    Invoke-WebRequest "$base/$($entry.Key)" -OutFile $target -MaximumRetryCount 3
+    if ((Get-FileHash $target).Hash -ne $entry.Value) { throw 'Unexpected font or license digest' }
+}
 python -m PyInstaller --clean --noconfirm --distpath "$work\dist" --workpath "$work\freeze" packaging/macos.spec
 if ($LASTEXITCODE -ne 0) { throw 'Freeze failed' }
+Copy-Item $fonts.FullName "$tree\_internal\fonts" -Recurse
 $iscc = Get-Item 'C:\Program Files (x86)\Inno Setup *\ISCC.exe' | Sort-Object FullName -Descending | Select-Object -First 1
 & $iscc.FullName /Qp "/DTree=$tree" "/DAppVersion=$version" "/O$out" packaging/windows.iss
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
@@ -44,4 +57,4 @@ try {
 }
 if (Test-Path "$install\InputBridge.exe") { throw 'Uninstall incomplete' }
 $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
-"$hash  $(Split-Path $setup -Leaf)" | Set-Content "$out\SHA256SUMS" -Encoding ascii
+"$hash  $(Split-Path $setup -Leaf)`n" | Set-Content "$out\SHA256SUMS" -NoNewline -Encoding ascii
