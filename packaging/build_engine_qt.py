@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
 import subprocess
@@ -33,8 +34,10 @@ def main():
     p.add_argument('--jobs', type=int, default=3)
     p.add_argument('--cmake-arg', action='append', default=[], help='Additional host toolchain option')
     a = p.parse_args()
-    if sys.platform not in ('darwin', 'linux') or a.jobs < 1:
-        p.error('Requires native macOS/Linux and at least one job')
+    if sys.platform not in ('darwin', 'linux', 'win32') or a.jobs < 1:
+        p.error('Requires native macOS, Linux or Windows and at least one job')
+    if sys.platform == 'win32' and os.environ.get('VSCMD_ARG_TGT_ARCH', '').lower() != 'x64':
+        p.error('Use an x64 MSVC developer shell')
     archive = a.source.resolve(strict=True)
     lock = json.loads((ROOT/'third_party/SOURCE-MATERIALS.json').read_text())
     expected = next(x['sha256'] for x in lock['archives'] if x['component'] == 'QtBase')
@@ -52,6 +55,8 @@ def main():
         '-DQT_BUILD_TESTS=OFF', '-DQT_BUILD_BENCHMARKS=OFF',
         '-DFEATURE_sql=OFF', '-DFEATURE_printsupport=OFF', '-DFEATURE_opengl=OFF',
     ]
+    if sys.platform == 'win32':
+        flags.extend(['-DCMAKE_C_COMPILER=cl', '-DCMAKE_CXX_COMPILER=cl'])
     if sys.platform == 'linux':
         # Distinct ELF sonames keep the core's symbol versions and prevent the
         # loader from substituting the ordinary system or PySide Qt libraries.

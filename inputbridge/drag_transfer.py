@@ -18,6 +18,7 @@ import uuid
 
 from .files import CHUNK, ID, TransferError, build_offer, check_cancel, receive_offer, stamp, validate_manifest
 from .security import PinnedConnection, request_json
+from .routes import ROUTE_COMMANDS, neighbours, route_event
 
 
 class DragProtocolError(TransferError):
@@ -63,6 +64,7 @@ class DragTransfers:
     def __init__(self, service):
         self.service = service
         self.outgoing, self.incoming = {}, {}
+        self.layout = None
         self.move_receipts = {}
         self.item_receipts = {}
         self.log = logging.Logger('drag')
@@ -76,7 +78,7 @@ class DragTransfers:
         value = {'time': time.time(), 'stage': stage}
         if isinstance(drag_id, str) and ID.fullmatch(drag_id):
             value['drag'] = drag_id
-        if action in ('offer', 'arm', 'begin', 'swallow', 'cancel', 'button-up', 'finish',
+        if action in ROUTE_COMMANDS or action in ('offer', 'arm', 'begin', 'swallow', 'cancel', 'button-up', 'finish',
                       'return', 'return-up', 'commit-move', 'commit-items'):
             value['action'] = action
         if code:
@@ -116,7 +118,8 @@ class DragTransfers:
             if len(self.outgoing) >= 8:
                 oldest = next(iter(self.outgoing))
                 self.outgoing.pop(oldest)
-            self.outgoing[drag_id] = {'peer': peer_id, 'offer': offer}
+            self.outgoing[drag_id] = {'peer': peer_id, 'offer': offer,
+                                      'controller': self.layout['controller_id'] if self.layout else None}
         try:
             self.send(peer_id, 'offer', {'id': drag_id, 'manifest': offer.manifest,
                                          'move': True, 'item_receipts': True})
@@ -133,15 +136,22 @@ class DragTransfers:
                 entry['handed_off'] = True
 
     def accept(self, sender, action, data):
-        if not isinstance(data, dict) or not ID.fullmatch(str(data.get('id', ''))):
+        if not isinstance(data, dict) or not isinstance(data.get('id'), str) or not ID.fullmatch(data['id']):
             raise DragProtocolError('invalid-id', '拖放请求无效')
         drag_id = data['id']
         with self.service.lock:
             if sender not in self.service.peers or self.service.paused:
                 raise DragProtocolError('paused-or-revoked', '设备未授权或同步已暂停')
+            if action in ROUTE_COMMANDS:
+                fields = route_event(self.layout, self.service.device_id, self.service.peers,
+                                     sender, action, data, self.outgoing.get(drag_id))
+                self.service.emit('drag-' + action, **fields)
+                return
             if action == 'offer':
+                if self.layout and sender not in neighbours(self.layout, self.service.device_id, self.service.peers).values():
+                    raise DragProtocolError('not-adjacent', '拖放设备不相邻')
                 manifest = validate_manifest(data['manifest'], allow_stream_digest=True)
-                if len(manifest['roots']) > 64 or drag_id in self.incoming:
+                if len(manifest['roots']) > 64 or drag_id in self.incoming or drag_id in self.outgoing:
                     raise DragProtocolError('duplicate-or-large', '拖放请求已存在或过大')
                 for key, entry in list(self.incoming.items()):
                     if not entry['begun'] and entry['expires'] < time.monotonic():
@@ -150,6 +160,7 @@ class DragTransfers:
                 if len(self.incoming) >= 8:
                     raise DragProtocolError('busy', '正在处理其它拖放')
                 self.incoming[drag_id] = {'peer': sender, 'manifest': manifest,
+                    'controller': self.layout['controller_id'] if self.layout else None,
                     'cancel': threading.Event(), 'begun': False, 'released': False,
                     'expires': time.monotonic()+120, 'move': data.get('move') is True,
                     'item_receipts': data.get('item_receipts') is True}
@@ -167,6 +178,10 @@ class DragTransfers:
             if action in ('swallow', 'finish', 'return', 'return-up') or (action == 'cancel' and outgoing):
                 if not outgoing or outgoing['peer'] != sender:
                     raise DragProtocolError('source-mismatch', '拖放来源不匹配')
+                # When a return revokes a download, the former target may cancel
+                # its read. Preserve the gesture until the controller relays release.
+                if action == 'cancel' and outgoing.get('returned'):
+                    return
                 if action == 'return' and not outgoing.get('returned'):
                     outgoing['returned'] = True
                 elif action == 'return-up' and not outgoing.get('returned'):
@@ -357,16 +372,18 @@ class DragTransfers:
             finally:
                 connection.close()
 
-        return receive_offer(manifest, fetch, self.service.profile / 'cache', cancel, progress,
-                             allow_stream_digest=True)
+        paths = receive_offer(manifest, fetch, self.service.profile / 'cache', cancel, progress,
+                              allow_stream_digest=True)
+        self.service.cache.record(paths, pending=True)
+        return paths
 
     def revoke(self, peer_id=None):
         for key, entry in list(self.incoming.items()):
-            if peer_id is None or entry['peer'] == peer_id:
+            if peer_id is None or peer_id in (entry['peer'], entry.get('controller')):
                 entry['cancel'].set()
                 self.incoming.pop(key, None)
         for key, entry in list(self.outgoing.items()):
-            if peer_id is None or entry['peer'] == peer_id:
+            if peer_id is None or peer_id in (entry['peer'], entry.get('controller')):
                 self.outgoing.pop(key, None)
 
 

@@ -36,6 +36,20 @@ class NativeDragTests(unittest.TestCase):
         self.assertIn(b'%20', uri)
         self.assertTrue(uri.endswith(b'\r\n'))
 
+    def test_armed_drag_requires_native_backend_and_selected_peer(self):
+        bridge = MagicMock()
+        bridge.context = None
+        bridge.edges = {'left': 'a' * 32}
+        event = {'kind': 'drag-arm', 'drag_id': 'b' * 32, 'peer_id': bridge.edges['left']}
+        bridge.native = None
+        DragBridge.service_event(bridge, event)
+        bridge.engine.arm_file_drag.assert_not_called()
+        bridge.native = MagicMock()
+        DragBridge.service_event(bridge, {**event, 'peer_id': 'c' * 32})
+        bridge.engine.arm_file_drag.assert_not_called()
+        DragBridge.service_event(bridge, event)
+        bridge.engine.arm_file_drag.assert_called_once()
+
     def test_native_wait_tracks_progress_and_cancels_only_when_idle(self):
         future, cancel = Future(), threading.Event()
         last = [time.monotonic()]
@@ -141,8 +155,9 @@ class NativeDragTests(unittest.TestCase):
         bridge = MagicMock()
         active = {'id': 'a' * 32, 'crossed': True}
         bridge.context = active
+        bridge.edges = {'left': 'c' * 32}
         bridge.controls_input.return_value = True
-        DragBridge.service_event(bridge, {'kind': 'drag-arm', 'drag_id': 'b' * 32})
+        DragBridge.service_event(bridge, {'kind': 'drag-arm', 'drag_id': 'b' * 32, 'peer_id': bridge.edges['left']})
         self.assertIs(bridge.context, active)
         bridge.cancel_drag.assert_called_once_with('b' * 32, notify=True)
         bridge.engine.arm_file_drag.assert_not_called()

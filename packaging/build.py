@@ -13,6 +13,7 @@ import sys
 import tarfile
 
 from qt_bundle import build_runtime
+from mac_sign import seal, select_identity, select_local
 
 PROJECT = Path(__file__).resolve().parents[1]
 PIN = json.loads((PROJECT / 'native/engine/upstream.json').read_text())
@@ -20,11 +21,14 @@ VERSION = runpy.run_path(str(PROJECT / 'inputbridge/__init__.py'))['__version__'
 
 # Local operational notes and live shortcuts never enter the public source tree.
 PUBLIC_FILES = (
-    '.gitignore', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'pyproject.toml',
-    'requirements.lock.txt', 'launch_app.py', '.github/workflows/checks.yml',
-    'assets/InputBridge.icns', 'scripts/smoke_two_nodes.py',
-    'docs/Installation.md', 'docs/Packaging.md', 'docs/Release.md', 'docs/Scroll.md',
-    'docs/Licensing.md',
+    '.gitignore', 'README.md', 'README.zh-CN.md', 'CONTRIBUTING.md', 'SECURITY.md',
+    'LICENSE', 'THIRD_PARTY_NOTICES.md', 'pyproject.toml',
+    'requirements.lock.txt', 'launch_app.py', '.github/workflows/checks.yml', '.github/workflows/windows-native.yml',
+    'assets/InputBridge.icns', 'scripts/smoke_two_nodes.py', 'scripts/render_demo.py',
+    'docs/Installation.md', 'docs/MultiDevice.md', 'docs/Packaging.md', 'docs/Release.md', 'docs/Scroll.md',
+    'docs/Licensing.md', 'docs/Windows.md', 'docs/Design.md', 'docs/Quickstart.md',
+    'docs/images/workspace.png', 'docs/images/handoff.png', 'docs/images/handoff.gif',
+    'docs/images/cover.png', 'docs/CHANGELOG.md',
 )
 PUBLIC_DIRS = ('inputbridge', 'native', 'packaging', 'tests', 'third_party')
 LOCAL_FILES = {'tests/test_cutover_guard.py'}
@@ -109,17 +113,70 @@ def build_core(args, out, source):
     generator = ['-G', 'Ninja'] if args.ninja else []
     if args.ninja:
         generator.append('-DCMAKE_MAKE_PROGRAM=' + args.ninja)
-    platform_flags = ['-DBUILD_OSX_BUNDLE=OFF'] if args.mode == 'macos' else ['-DBUILD_X11_SUPPORT=ON']
+    platform_flags = {
+        'macos': ['-DBUILD_OSX_BUNDLE=OFF'],
+        'linux': ['-DBUILD_X11_SUPPORT=ON'],
+        'windows-dev': ['-DCMAKE_C_COMPILER=cl', '-DCMAKE_CXX_COMPILER=cl',
+                        '-DVCPKG_QT=OFF', '-DOPENSSL_ROOT_DIR=' + str(args.openssl_prefix)],
+    }[args.mode]
     run(args.cmake, '-S', source, '-B', build, *generator, *args.cmake_arg,
         '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_GUI=OFF', '-DBUILD_INSTALLER=OFF', '-DBUILD_TESTS=OFF',
         '-DBUILD_WAYLAND_SUPPORT=OFF', *platform_flags,
         '-DCMAKE_PREFIX_PATH=' + str(qt), '-DCMAKE_SKIP_RPATH=' + ('ON' if args.mode == 'linux' else 'OFF'))
     run(args.cmake, '--build', build, '--target', PIN['target'], '--parallel', args.jobs)
+    if args.mode == 'windows-dev':
+        return build / 'bin', build / 'bin' / (PIN['output'] + '.exe')
     native = out / 'engine'
     native.mkdir()
     core = native / PIN['output']
     shutil.copy2(build / 'bin' / PIN['output'], core)
     return native, core
+
+
+def stage_windows_dev(args, out, public, core):
+    # The source-mode launcher already finds local/engine next to the package.
+    dev = out / 'windows-dev'
+    shutil.copytree(public / 'inputbridge', dev / 'inputbridge')
+    shutil.copy2(public / 'requirements.lock.txt', dev)
+    native = dev / 'local/engine'
+    platforms = native / 'qt/plugins/platforms'
+    platforms.mkdir(parents=True)
+    staged = native / core.name
+    shutil.copy2(core, staged)
+    for module in ('Core', 'Gui', 'Network', 'Widgets'):
+        shutil.copy2(args.qt_prefix / 'bin' / ('Qt6' + module + '.dll'), native)
+    for stem in ('libcrypto-3', 'libssl-3'):
+        dlls = list((args.openssl_prefix / 'bin').glob(stem + '*.dll'))
+        if len(dlls) != 1:
+            raise RuntimeError('Expected one x64 OpenSSL runtime DLL matching ' + stem)
+        shutil.copy2(dlls[0], native)
+    plugins = ['plugins/platforms/qwindows.dll', 'plugins/platforms/qoffscreen.dll']
+    for plugin in plugins:
+        shutil.copy2(args.qt_prefix / plugin, native / 'qt' / plugin)
+    (native / 'qt.conf').write_text('[Paths]\nPlugins=qt/plugins\n')
+    metadata = json.loads((args.qt_prefix / 'inputbridge-engine-qt.json').read_text())
+    metadata['runtime_files'] = plugins
+    (native / 'qt/inputbridge-engine-qt.json').write_text(json.dumps(metadata, indent=2) + '\n')
+    return staged
+
+
+def smoke_windows_core(out, core):
+    # Exercise the staged closure without Qt or OpenSSL from the build SDK.
+    # Neither command starts an input server or client.
+    check_dir = out / 'config-check'
+    check_dir.mkdir()
+    (check_dir / 'core.ini').write_text('[computer_ib-a]\nname=ib-a\n[computer_ib-b]\nname=ib-b\n')
+    config = check_dir / 'layout.conf'
+    config.write_text('section: links\n  ib-a:\n    right = ib-b\n  ib-b:\n    left = ib-a\nend\n')
+    env = os.environ.copy()
+    plugins = core.parent / 'qt/plugins'
+    env['PATH'] = str(Path(env['SystemRoot']) / 'System32')
+    env['QT_PLUGIN_PATH'] = str(plugins)
+    env['QT_QPA_PLATFORM_PLUGIN_PATH'] = str(plugins / 'platforms')
+    env['QT_QPA_PLATFORM'] = 'offscreen'
+    env['INPUTBRIDGE_ENGINE_HOME'] = str(check_dir)
+    for command in ([core, '--version'], [core, '--validate-config', config.name]):
+        run(*command, env=env, cwd=check_dir, timeout=30)
 
 
 def check_binary_paths(binary, *roots):
@@ -151,6 +208,7 @@ def macos(args, out, public, native, core, source):
                INPUTBRIDGE_PACKAGE_DESKFLOW_SOURCE=str(source))
     for override in ('INPUTBRIDGE_PACKAGE_APP_NAME', 'INPUTBRIDGE_PACKAGE_BUNDLE_ID'):
         env.pop(override, None)
+    env['INPUTBRIDGE_SIGNING_IDENTITY'] = args.mac_sign_identity or ''
     run(sys.executable, '-m', 'PyInstaller', '--noconfirm', '--distpath', out / 'dist',
         '--workpath', out / 'pyinstaller', public / 'packaging/macos.spec', cwd=public, env=env)
     app = out / 'dist/InputBridge.app'
@@ -158,8 +216,7 @@ def macos(args, out, public, native, core, source):
     # PyInstaller sees only the UI Qt. Install the already-relocated native
     # runtime after freezing so its libraries are not rewritten or deduplicated.
     install_macos_engine(native, app)
-    run('codesign', '--force', '--sign', '-', app)
-    run('codesign', '--verify', '--deep', '--strict', app)
+    seal(app, args.mac_sign_identity, args.mac_upgrade_from, args.mac_local_identity)
     archive = out / f'InputBridge-{VERSION}-macos-{platform.machine()}-local.zip'
     run('ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', app, archive)
     return archive
@@ -188,21 +245,45 @@ def file_hash(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('mode', choices=('source', 'macos', 'linux'))
+    parser.add_argument('mode', choices=('source', 'macos', 'linux', 'windows-dev'))
     parser.add_argument('--out', type=Path, required=True, help='New scratch output directory')
     parser.add_argument('--deskflow-checkout', type=Path, help='Local git checkout of the pinned Deskflow commit')
     parser.add_argument('--qt-prefix', type=Path, help='Private QtBase SDK from build_engine_qt.py')
+    parser.add_argument('--openssl-prefix', type=Path, help='Windows x64 OpenSSL 3 development prefix')
     parser.add_argument('--patchelf', default='patchelf', help='Linux ELF relocation tool')
     parser.add_argument('--cmake', default='cmake')
     parser.add_argument('--ninja', help='Path to Ninja; default is the system CMake generator')
     parser.add_argument('--cmake-arg', action='append', default=[], help='Additional configure option, e.g. --cmake-arg=-DNAME=value')
     parser.add_argument('--jobs', type=int, default=4)
+    signing = parser.add_mutually_exclusive_group()
+    signing.add_argument('--mac-local-identity', help='Local only, pinned InputBridge self-signed certificate SHA-1')
+    signing.add_argument('--mac-sign-identity', help='Apple signing identity SHA-1, no ad hoc fallback')
+    parser.add_argument('--mac-upgrade-from', type=Path, help='Check previous signed bundle and helper requirements')
     args = parser.parse_args()
+    if args.mac_sign_identity is not None or args.mac_local_identity is not None or args.mac_upgrade_from:
+        if args.mode != 'macos' or sys.platform != 'darwin':
+            parser.error('Signing is only supported for a native macOS build')
+        try:
+            if args.mac_local_identity is not None:
+                args.mac_local_identity = select_local(args.mac_local_identity)
+            else:
+                args.mac_sign_identity = select_identity(args.mac_sign_identity)
+        except ValueError as error:
+            parser.error(str(error))
     if args.jobs < 1:
         parser.error('--jobs must be positive')
-    expected = {'macos': 'darwin', 'linux': 'linux'}.get(args.mode)
+    expected = {'macos': 'darwin', 'linux': 'linux', 'windows-dev': 'win32'}.get(args.mode)
     if expected and (sys.platform != expected or not args.deskflow_checkout or not args.qt_prefix):
         parser.error('A native host, --deskflow-checkout and --qt-prefix are required for binary builds')
+    if args.mode == 'windows-dev':
+        if os.environ.get('VSCMD_ARG_TGT_ARCH', '').lower() != 'x64' or not args.openssl_prefix:
+            parser.error('Use an x64 MSVC developer shell and supply --openssl-prefix')
+        args.openssl_prefix = args.openssl_prefix.resolve(strict=True)
+        if not (args.openssl_prefix / 'include/openssl/ssl.h').is_file():
+            parser.error('--openssl-prefix must contain the OpenSSL headers and libraries')
+        args.ninja = shutil.which(args.ninja or 'ninja')
+        if not args.ninja:
+            parser.error('Ninja is required for the Windows single-configuration build')
     if args.deskflow_checkout:
         args.deskflow_checkout = args.deskflow_checkout.resolve(strict=True)
         check_checkout(args.deskflow_checkout)
@@ -237,16 +318,24 @@ def main():
         artifacts.append(modified)
     if expected:
         native, core = build_core(args, out, source)
-        build_runtime(args.qt_prefix, native, core, args.mode, args.patchelf)
-        check_binary_paths(core, out, args.qt_prefix)
-        artifacts.append(macos(args, out, public, native, core, source) if args.mode == 'macos'
-                         else linux(out, public, native, source))
+        if args.mode == 'windows-dev':
+            staged = stage_windows_dev(args, out, public, core)
+            smoke_windows_core(out, staged)
+            artifacts.extend(sorted(p for p in staged.parent.rglob('*') if p.is_file()))
+        else:
+            build_runtime(args.qt_prefix, native, core, args.mode, args.patchelf)
+            check_binary_paths(core, out, args.qt_prefix)
+            artifacts.append(macos(args, out, public, native, core, source) if args.mode == 'macos'
+                             else linux(out, public, native, source))
     (out / 'source-files.txt').write_text('\n'.join(files) + '\n')
-    (out / 'SHA256SUMS').write_text(''.join(f'{file_hash(p)}  {p.name}\n' for p in artifacts))
+    artifacts.append(out / 'source-files.txt')
+    (out / 'SHA256SUMS').write_text(''.join(f'{file_hash(p)}  {p.relative_to(out).as_posix()}\n' for p in artifacts))
     (out / 'build-info.json').write_text(json.dumps({
         'version': VERSION, 'mode': args.mode, 'host': platform.system(), 'architecture': platform.machine(),
         'python': platform.python_version(), 'qt_sdk': '6.7.3' if expected else None,
         'deskflow_commit': PIN['commit'], 'publishable_binary': False,
+        'mac_signing': ('local-self-signed' if args.mac_local_identity else
+                        'identity' if args.mac_sign_identity else 'ad-hoc') if args.mode == 'macos' else None,
     }, indent=2) + '\n')
     print('Local build artifacts:', out)
 

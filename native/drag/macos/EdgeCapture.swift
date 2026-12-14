@@ -3,6 +3,7 @@
 import Cocoa
 
 final class EdgeView: NSView {
+    var side = ""
     private var sequence = -1
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         guard let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self],
@@ -11,7 +12,7 @@ final class EdgeView: NSView {
         if sequence != sender.draggingSequenceNumber {
             sequence = sender.draggingSequenceNumber
             emit(["event": "edgeDrag", "drag": UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased(),
-                  "paths": urls.map { $0.path }])
+                  "side": side, "paths": urls.map { $0.path }])
         }
         return .copy
     }
@@ -27,8 +28,7 @@ final class EdgeCapture {
         timer?.invalidate(); timer = nil
         panels.forEach { $0.orderOut(nil) }; panels.removeAll()
     }
-    func configure(side: String) {
-        stop()
+    func addPanels(side: String) {
         guard ["left", "right", "up", "down"].contains(side), !NSScreen.screens.isEmpty else { return }
         let outer = NSScreen.screens.reduce(NSRect.null) { $0.union($1.frame) }
         for screen in NSScreen.screens {
@@ -47,9 +47,14 @@ final class EdgeCapture {
             panel.hasShadow = false; panel.level = .popUpMenu; panel.isReleasedWhenClosed = false
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
             let view = EdgeView(frame: NSRect(origin: .zero, size: rect.size))
+            view.side = side
             view.registerForDraggedTypes([.fileURL, .init("NSFilenamesPboardType")])
             panel.contentView = view; panels.append(panel)
         }
+    }
+    func configure(sides: [String]) {
+        stop()
+        for side in Set(sides) { addPanels(side: side) }
         timer = Timer.scheduledTimer(withTimeInterval: 1.0/60, repeats: true) { [weak self] _ in
             let held = NSEvent.pressedMouseButtons & 1 != 0 && !DragIn.shared.capturingInitialPress
             self?.panels.forEach { held ? $0.orderFrontRegardless() : $0.orderOut(nil) }

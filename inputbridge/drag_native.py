@@ -127,7 +127,8 @@ class MacDrag(QObject):
         self.process.start()
         if not self.process.waitForStarted(1000):
             raise TransferError('原生拖放组件启动失败')
-        self.send({'op': 'edges', 'side': side})
+        sides = [side] if isinstance(side, str) else list(side)
+        self.send({'op': 'edges', 'sides': sides, 'side': sides[0] if len(sides) == 1 else ''})
 
     def send(self, value):
         if self.process.state() == QProcess.Running:
@@ -385,7 +386,11 @@ class LinuxDrag(QObject):
         outer = screens[0].geometry()
         for screen in screens[1:]:
             outer = outer.united(screen.geometry())
-        from PySide6.QtCore import QRect
+        for edge in ([side] if isinstance(side, str) else side):
+            self.add_strip(edge, outer)
+        self.timer.start(16)
+
+    def add_strip(self, side, outer):
         if side == 'left': rect = QRect(outer.left(), outer.top(), 3, outer.height())
         elif side == 'right': rect = QRect(outer.right()-2, outer.top(), 3, outer.height())
         elif side == 'up': rect = QRect(outer.left(), outer.top(), outer.width(), 3)
@@ -398,20 +403,20 @@ class LinuxDrag(QObject):
             self.source_point = self.pointer.point
             if self.local_paths is not None:
                 self.local_handoff = event['drag']
-            self.event.emit(event)
+            self.event.emit({**event, 'side': side})
         strip.source.connect(source)
         self.strips.append(strip)
-        self.timer.start(16)
 
     def tick(self):
         held = self.pointer.held()
         if not held:
             self.source_drag = self.source_point = None
+        if self.local_paths is not None and not self.cleared_edge:
+            x, y = self.pointer.point
+            self.cleared_edge = all(abs(x - edge.center().x()) >= 32 if edge.width() == 3 else
+                                    abs(y - edge.center().y()) >= 32 for edge in
+                                    (strip.geometry() for strip in self.strips))
         for strip in self.strips:
-            if self.local_paths is not None and not self.cleared_edge:
-                edge = strip.geometry()
-                x, y = self.pointer.point
-                self.cleared_edge = abs(x - edge.center().x()) >= 32 if edge.width() == 3 else abs(y - edge.center().y()) >= 32
             strip.setVisible(held and (self.current is None or self.cleared_edge))
 
     def swallow(self, drag_id):

@@ -63,8 +63,9 @@ reader.readabilityHandler = { handle in
         DispatchQueue.main.async {
             guard let op = command["op"] as? String else { return }
             if op == "stop" { DragIn.shared.cancel(); EdgeCapture.shared.stop(); app.terminate(nil); return }
-            if op == "edges", let side = command["side"] as? String {
-                EdgeCapture.shared.configure(side: side); return
+            if op == "edges" {
+                let sides = command["sides"] as? [String] ?? [command["side"] as? String ?? ""]
+                EdgeCapture.shared.configure(sides: sides); return
             }
             guard let drag = command["drag"] as? String,
                   drag.range(of: "^[0-9a-f]{32}$", options: .regularExpression) != nil else { return }

@@ -1,0 +1,42 @@
+name: Windows native developer build
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11.9'
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: deskflow/deskflow
+          ref: 081f6478e654a112168879e67a41ce7d7e4ae3af
+          path: inputs/deskflow
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: microsoft/vcpkg
+          ref: d5ec528843d29e3a52d745a64b469f810b2cedbf
+          path: inputs/vcpkg
+          persist-credentials: false
+      - name: Download locked QtBase source
+        shell: pwsh
+        run: |
+          $qt = (Get-Content third_party/SOURCE-MATERIALS.json -Raw | ConvertFrom-Json).archives | Where-Object component -eq QtBase
+          Invoke-WebRequest $qt.url -OutFile (Join-Path inputs $qt.file)
+      - name: Build and check the core
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cmake --version
+          ninja --version
+          vcpkg version
+          vcpkg install openssl:x64-windows --vcpkg-root="%CD%\inputs\vcpkg" --classic --disable-metrics || exit /b 1
+          python packaging/build_engine_qt.py --source inputs/qtbase-everywhere-src-6.7.3.tar.xz --out "%RUNNER_TEMP%\ibqt" --jobs 4 || exit /b 1
+          python packaging/build.py windows-dev --deskflow-checkout inputs/deskflow --qt-prefix "%RUNNER_TEMP%\ibqt\sdk" --openssl-prefix inputs/vcpkg/installed/x64-windows --out "%RUNNER_TEMP%\ibcore" || exit /b 1

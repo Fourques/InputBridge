@@ -1,4 +1,4 @@
-"""File-only peer service; never captures keyboard, mouse, text or images."""
+"""Paired LAN transport for files and copied images. Input events use a separate core."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import hashlib
@@ -12,10 +12,12 @@ import queue
 import secrets
 import socket
 from socketserver import TCPServer
+import sys
 import threading
 import time
 import uuid
 
+from .cache import Cache
 from .files import (Cancelled, CHUNK, Offer, TransferError, build_image_offer, build_offer,
                     check_cancel, receive_offer, validate_manifest, ID, OFFER_TTL, stamp)
 from .security import (MAX_JSON, PinnedConnection, atomic_json, decode_invite,
@@ -162,6 +164,12 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(401, {"error": str(error)})
             return
         service = self.server.service
+        if self.path == '/v3/input/layout':
+            try:
+                self.reply(200, service.input_layout_for(peer_id))
+            except (TransferError, OSError, ValueError):
+                self.reply(409, {'error': '主控尚未把本机加入布局'})
+            return
         if self.path == "/v1/offer":
             with service.lock:
                 offer = service.offer
@@ -169,6 +177,7 @@ class Handler(BaseHTTPRequestHandler):
                          time.monotonic() < offer.expires)
                 manifest = offer.manifest if ready else None
             self.reply(200, {"device": service.public_device(), "offer": manifest,
+                             "platform": {"darwin": "macOS", "win32": "Windows", "linux": "Linux"}.get(sys.platform),
                              "paused": service.paused, 'drag_stream_digest': True})
             return
         parts = self.path.split("/")
@@ -231,6 +240,7 @@ class Handler(BaseHTTPRequestHandler):
 class Service:
     def __init__(self, profile, name=None, poll_interval=1.5):
         self.profile = Path(profile)
+        self.cache = Cache(self.profile)
         self.tls, self.fingerprint = identity(self.profile)
         self.config_path = self.profile / "settings.json"
         self.lock = threading.RLock()
@@ -251,13 +261,17 @@ class Service:
         self.events = queue.Queue()
         self.event_wakeup = None
         self.seen, self.online = {}, {}
+        self.remote_paused, self.platforms = {}, {}
         self.drag_stream_peers = set()
         self.invite = None
         self.invite_expiry = 0
         self.build_cancel, self.receive_cancel = threading.Event(), threading.Event()
         self.closed = threading.Event()
+        self.poll_wakeup = threading.Event()
+        self.input_layout_path = self.profile / 'input-layout.json'
         self.send_budget = SendBudget()
         self.poll_interval = poll_interval
+        self.poll_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="ib-poll")
         self.io_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="ib-peer")
         self.work_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="ib-file")
         self.server = None
@@ -353,12 +367,14 @@ class Service:
         if (remote["id"] != device["id"] or remote["fingerprint"] != device["fingerprint"] or
                 not re.fullmatch(r"[0-9a-f]{64}", str(reply.get("incoming_token", "")))):
             raise TransferError("配对响应身份不一致")
+        baseline = reply.get("baseline_offer")
+        if baseline is not None and not ID.fullmatch(str(baseline)):
+            raise TransferError("复制事件 ID 无效")
         with self.lock:
+            if device["id"] not in self.peers and len(self.peers) >= 8:
+                raise TransferError("最多连接 8 台电脑")
             self.peers[device["id"]] = {**device, "incoming_token": incoming,
                                        "outgoing_token": reply["incoming_token"]}
-            baseline = reply.get("baseline_offer")
-            if baseline is not None and not ID.fullmatch(str(baseline)):
-                raise TransferError("复制事件 ID 无效")
             self.seen[device["id"]] = baseline
             self.save()
         self.emit("peers")
@@ -369,6 +385,8 @@ class Service:
             self.drags.revoke(ident)
             self.peers.pop(ident, None)
             self.online.pop(ident, None)
+            self.remote_paused.pop(ident, None)
+            self.platforms.pop(ident, None)
             self.seen.pop(ident, None)
             self.drag_stream_peers.discard(ident)
             self.receive_cancel.set()
@@ -379,7 +397,7 @@ class Service:
     def accept_input_layout(self, sender, value):
         from .engine import validate_layout
         # Initial two-machine setup cannot authorize a third device transitively.
-        if not isinstance(value, dict):
+        if not isinstance(value, dict) or value.get('version') != 1:
             raise TransferError('布局无效')
         if set(value.get('positions', {})) != {self.device_id, sender}:
             raise TransferError('只能配置本次连接的两台电脑')
@@ -387,13 +405,24 @@ class Service:
             if sender not in self.peers:
                 raise TransferError('设备尚未配对')
             layout = validate_layout(value, self.device_id, self.peers)
-            atomic_json(self.profile / 'input-layout.json', layout)
+            if self.input_layout_path.exists():
+                saved = json.loads(self.input_layout_path.read_text())
+                if (saved['version'] == 2 or saved['controller_id'] != layout['controller_id'] or
+                        saved['positions'].keys() != layout['positions'].keys()):
+                    raise TransferError('请在本机选择键鼠主控')
+            atomic_json(self.input_layout_path, layout)
         self.emit('input-layout', layout=layout)
 
     def configure_input(self, value):
         from .engine import validate_layout
         with self.lock:
             layout = validate_layout(value, self.device_id, self.peers)
+            if layout['version'] == 2:
+                if layout['controller_id'] != self.device_id:
+                    raise TransferError('请在主控电脑上编辑布局')
+                atomic_json(self.input_layout_path, layout)
+                self.emit('input-layout', layout=layout)
+                return layout
             ids = [i for i in layout['positions'] if i != self.device_id]
             if len(ids) != 1:
                 raise TransferError('当前请配置两台电脑')
@@ -402,9 +431,47 @@ class Service:
         with self.lock:
             if peer['id'] not in self.peers:
                 raise TransferError('设备配对已被移除')
-            atomic_json(self.profile / 'input-layout.json', layout)
+            atomic_json(self.input_layout_path, layout)
         self.emit('input-layout', layout=layout)
         return layout
+
+    def input_layout_for(self, recipient):
+        from .engine import validate_layout
+        with self.lock:
+            if recipient not in self.peers or not self.input_layout_path.exists():
+                raise TransferError('主控尚未把本机加入布局')
+            layout = validate_layout(json.loads(self.input_layout_path.read_text()), self.device_id, self.peers)
+            if layout['controller_id'] != self.device_id or recipient not in layout['positions']:
+                raise TransferError('主控尚未把本机加入布局')
+            return {**layout, 'version': 2}
+
+    def follow_input_controller(self, controller, *, expected_layout=None):
+        from .engine import validate_layout
+        with self.lock:
+            if controller not in self.peers:
+                raise TransferError('请先与键鼠主控配对')
+            peer = dict(self.peers[controller])
+        value = request_json(peer, '/v3/input/layout', token=peer['outgoing_token'],
+                             local_id=self.device_id, timeout=4)
+        if value.get('version') != 2 or value.get('controller_id') != controller:
+            raise TransferError('设备没有提供自己的主控布局')
+        with self.lock:
+            if self.peers.get(controller) != peer:
+                raise TransferError('主控的配对发生了变化，请重试')
+            layout = validate_layout(value, self.device_id, self.peers)
+            saved = json.loads(self.input_layout_path.read_text()) if self.input_layout_path.exists() else None
+            if expected_layout is not None and saved != expected_layout:
+                raise TransferError('本机布局已更改')
+            changed = saved != layout
+            if changed:
+                atomic_json(self.input_layout_path, layout)
+        if changed:
+            self.emit('input-layout', layout=layout)
+        return layout
+
+    def refresh_connections(self):
+        with self.lock:
+            self.poll_wakeup.set()
 
     def set_paused(self, paused):
         with self.lock:
@@ -446,9 +513,17 @@ class Service:
 
     def poll_loop(self):
         pending, retry_at, failures = {}, {}, {}
-        while not self.closed.wait(self.poll_interval):
+        while not self.closed.is_set():
+            self.poll_wakeup.wait(self.poll_interval)
+            if self.closed.is_set():
+                break
             with self.lock:
+                refreshed = self.poll_wakeup.is_set()
+                self.poll_wakeup.clear()
                 peers = list(self.peers)
+            if refreshed:
+                retry_at.clear()
+                failures.clear()
             now = time.monotonic()
             for ident in peers:
                 future = pending.get(ident)
@@ -457,10 +532,10 @@ class Service:
                         continue
                     success = future.result()
                     failures[ident] = 0 if success else min(failures.get(ident, 0) + 1, 5)
-                    retry_at[ident] = now + (0 if success else 2 ** failures[ident])
+                    retry_at[ident] = now + (0 if refreshed or success else 2 ** failures[ident])
                     pending.pop(ident)
                 if now >= retry_at.get(ident, 0):
-                    pending[ident] = self.io_pool.submit(self.poll_peer, ident)
+                    pending[ident] = self.poll_pool.submit(self.poll_peer, ident)
 
     def poll_peer(self, ident):
         with self.lock:
@@ -477,12 +552,19 @@ class Service:
             if manifest is not None:
                 validate_manifest(manifest)
             with self.lock:
-                if ident not in self.peers:
+                if self.peers.get(ident) != peer:
                     return False
                 previous = self.seen.get(ident, "first-poll")
                 offer_id = manifest["id"] if manifest else None
                 self.seen[ident] = offer_id
-                changed = not self.online.get(ident, False)
+                paused = reply.get('paused') is True
+                platform = reply.get('platform')
+                if platform not in ('macOS', 'Windows', 'Linux'):
+                    platform = ''
+                changed = (not self.online.get(ident, False) or self.remote_paused.get(ident) != paused
+                           or self.platforms.get(ident) != platform)
+                self.remote_paused[ident] = paused
+                self.platforms[ident] = platform
                 self.online[ident] = True
                 if reply.get('drag_stream_digest') is True:
                     self.drag_stream_peers.add(ident)
@@ -497,7 +579,9 @@ class Service:
             return True
         except (TransferError, OSError, HTTPException, ValueError, KeyError, TypeError):
             with self.lock:
-                changed = self.online.get(ident, False)
+                if self.peers.get(ident) != peer:
+                    return False
+                changed = self.online.get(ident) is not False
                 self.online[ident] = False
                 self.drag_stream_peers.discard(ident)
             if changed:
@@ -540,6 +624,7 @@ class Service:
                 connection.close()
         try:
             paths = receive_offer(manifest, fetch, self.profile / "cache", cancel, progress)
+            self.cache.record(paths)
             with self.lock:
                 if (self.paused or revision != self.revision or peer["id"] not in self.peers or
                         generation != self.receive_generation or cancel.is_set()):
@@ -556,11 +641,15 @@ class Service:
         with self.lock:
             self.drags.revoke()
         self.closed.set()
+        self.poll_wakeup.set()
         self.build_cancel.set()
         self.receive_cancel.set()
         if self.server:
             self.server.shutdown()
             self.server.server_close()
+        if hasattr(self, 'poll_thread'):
+            self.poll_thread.join()
+        self.poll_pool.shutdown(wait=True, cancel_futures=True)
         self.io_pool.shutdown(wait=True, cancel_futures=True)
         self.work_pool.shutdown(wait=True, cancel_futures=True)
         for handler in list(self.drags.log.handlers):

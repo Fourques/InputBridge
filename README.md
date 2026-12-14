@@ -1,33 +1,58 @@
-# InputBridge
+<h1 align="center">InputBridge</h1>
+<p align="center"><strong>One keyboard. One mouse. Drag files between Mac and Linux.</strong></p>
+<p align="center">
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="docs/Quickstart.md">Get started</a> ·
+  <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.0">Download source</a> ·
+  <a href="docs/CHANGELOG.md">What's new</a>
+</p>
 
-**一套键鼠，在相邻电脑之间工作；文件也能跟着过去。**
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/handoff.png">
+    <img src="docs/images/handoff.gif" alt="Illustration of dragging Dawn.png from Finder on a Mac to Files on Linux and back" width="920">
+  </picture>
+</p>
 
-InputBridge 在菜单栏或系统托盘运行。把鼠标移出屏幕边缘即可操作另一台电脑。文件可以跨电脑复制粘贴，也可以在 Mac 和 Linux 之间拖到实际目标位置。App 直接管理内置的键鼠核心，无需另装 Deskflow。Mac 主控还可单独调本机鼠标的滚动手感和跨屏滚轮方向。
+InputBridge is an open-source **software KVM** for computers on the same local network. Move the pointer past the edge of your Mac to control a Linux desktop. Each computer keeps its own display. Copy an image, paste a folder, or drag a file straight into the window where you want it.
 
-当前为 **v0.2.0a4 源码预览**。GitHub 提供项目源码和本地打包流程。
+**v0.2.0 is a source release.** The tested setup is an Apple Silicon Mac controlling GNOME on X11. The current desktop UI is in Simplified Chinese. The [English setup guide](docs/Quickstart.md) translates the controls.
 
-| 能力 | 目前覆盖 |
+## Try it
+
+| Goal | What you need |
 | --- | --- |
-| 键鼠共享 | Apple Silicon Mac 主控与 GNOME / X11 Linux 实机连通，双向切屏已验证 |
-| 文件和图片剪贴板 | 文件管理器复制的文件和文件夹保留原名。单张图片也能粘贴到支持图片的应用。网页或聊天应用需在复制时提供实际图片数据 |
-| 原生拖放 | Mac 与 GNOME / X11 双向拖放、重名处理和回屏已实测。拖放明细逐项显示落盘和原件状态。Finder 和支持 Direct Save 的文件管理器确认落盘后，源端才把原件移入废纸篓。只接收副本的应用使用复制 |
-| 大文件拖放 | 支持的对端边传边校验。接收屏显示文件名、进度和保存状态，520 MiB 文件已在 Mac 到 GNOME / X11 的原生拖放中验收 |
-| 鼠标滚轮 | Mac 本机平滑、反向和手感调节；Mac 主控时可独立纠正跨屏方向，保留触控板原路径 |
-| 其他环境 | Windows、Wayland、Intel Mac 和 Linux 反向主控没有成品承诺 |
+| See the workspace | [Render a preview](docs/Quickstart.md#1-preview-the-workspace) on one computer. No pairing, network listener or clipboard access. |
+| Copy files and images | [Run the Python app](docs/Quickstart.md#2-pair-two-computers) on two computers and pair them. No native build needed. |
+| Share input and drag files | [Build the desktop packages](docs/Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop). They include a modified Deskflow input core. No separate Deskflow installation required. |
 
-## 开始使用
+<details>
+<summary><strong>View the desktop UI</strong> · example layout</summary>
+<br>
+<img src="docs/images/workspace.png" width="556" alt="InputBridge settings with a Linux workstation on the left, MacBook on the right and separate input and file switches">
+</details>
 
-1. 按[安装说明](docs/Installation.md)在两端准备开发版。macOS 键鼠功能需要系统辅助功能授权。
-2. 两端接入能彼此访问的局域网。在一台点「连接」生成邀请，在另一台粘贴邀请。地址、端口和配对排查见安装说明。
-3. 把键鼠来源设为 Mac，选择 Linux 位于哪一侧，保存布局，再在两端启用键鼠。
-4. 复制文件后，等接收端显示可以粘贴，再到目标目录粘贴；测试拖放时从 Finder 按住文件夹，跨过边缘后再松手。
+## Copy or move?
 
-如果 Linux 的鼠标滚轮方向反了，从 Mac 打开「键鼠设置 → 鼠标滚轮 → 跨屏反向」，只开启需要反转的轴。选项默认关闭，不改系统自然滚动设置。[滚轮说明](docs/Scroll.md)
+- **Keep the original.** Copy in Finder, wait for the receiving computer to finish, then paste in Files. The reverse works too. Copied screenshots can go straight into an image editor when the source app provides image data.
+- **Move a file.** Drag it across the screen edge. After a supported file manager confirms the save, InputBridge can move the original to the source computer’s Trash. A copy-only destination leaves it in place.
+- **Check each item.** If a name is already taken, check the last drop in the tray menu. Each row shows the destination result and the original’s status. If a receipt is missing, check both computers before deleting anything.
 
-## 构建与贡献
+File sharing can send copied content to **all directly paired peers** while enabled. Pause it before copying sensitive material. [Pairing and privacy](SECURITY.md)
 
-- [安装和配对](docs/Installation.md)
-- [源码、Mac 和 Linux 打包流程](docs/Packaging.md)
-- [首发前检查清单](docs/Release.md)
+## Platform status
 
-本项目原创应用代码采用 [GPL-3.0-or-later](LICENSE)。Deskflow 修改版是单独的输入核心，macOS 拖放 helper 包含固定版本的 TwinDesk 源文件。各组件的许可证、对应源码和发布前条件见[第三方声明](THIRD_PARTY_NOTICES.md)与[许可复核](docs/Licensing.md)。
+| Workflow | Status |
+| --- | --- |
+| Mac controller ↔ Linux X11 | Two-way screen switching, Finder ↔ Nautilus drops, file and image clipboard, and Mac mouse-wheel controls tested on physical devices. |
+| Three or more devices | Experimental. The layout supports 2–8 devices. A drop crosses one edge between directly paired neighbors. The three-node tests simulate input events. |
+| Windows x64 | [Developer build](docs/Windows.md) for the input core. Native file drops are unavailable. |
+| Wayland, Intel Mac, Linux controller | Outside the tested setup. Native Wayland drops are unavailable. |
+
+## Inside InputBridge
+
+The PySide6 desktop app handles pairing, file transfers and screen layout. The input core runs in its own process. On macOS, a Swift helper handles file promises. On Linux, the app uses X11 drag and drop. [Architecture and limitations](docs/Quickstart.md#how-it-works)
+
+[Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [Build from source](docs/Packaging.md) · [Release notes](docs/CHANGELOG.md)
+
+InputBridge application code is [GPL-3.0-or-later](LICENSE). The modified Deskflow core, TwinDesk-derived Swift code and other components retain their own licenses. See [third-party notices](THIRD_PARTY_NOTICES.md).

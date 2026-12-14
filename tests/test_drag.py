@@ -180,6 +180,16 @@ class DragTests(unittest.TestCase):
         self.b.drags.send(self.a.device_id, 'cancel', {'id': ident})
         self.assertNotIn(ident, self.a.drags.outgoing)
 
+    def test_late_download_cancel_cannot_swallow_release_after_return(self):
+        ident, manifest = self.offer()
+        self.b.drags.send(self.a.device_id, 'return', {'id': ident})
+        self.b.drags.send(self.a.device_id, 'cancel', {'id': ident})
+        self.assertTrue(self.a.drags.outgoing[ident]['returned'])
+        self.assertIsNone(self.a.drags.source_offer(manifest['id'], self.b.device_id))
+        self.b.drags.send(self.a.device_id, 'return-up', {'id': ident})
+        self.assertNotIn(ident, self.a.drags.outgoing)
+        self.assertTrue(self.folder.exists())
+
     def test_return_revokes_old_download_but_allows_a_new_handoff(self):
         ident, manifest = self.offer()
         with self.assertRaises(TransferError):

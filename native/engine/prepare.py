@@ -155,7 +155,19 @@ void CoreIpcServer::processCommand''')
     return;
   }
   Q_UNUSED(parts)''')
-    # Only focus and button metadata, never keyboard data, travels over the private stdout pipe.
+    # Only connection, focus and button metadata travels over the private stdout pipe.
+    replace('src/lib/deskflow/ipc/CoreIpc.cpp', '#include <QMetaEnum>',
+            '#include <QMetaEnum>\n#include <QJsonDocument>\n#include <QJsonObject>\n#include <cstdio>')
+    replace('src/lib/deskflow/ipc/CoreIpc.cpp',
+            '  ipcSendToClient(QStringLiteral("connectionState"), metaEnum.valueToKey(static_cast<int>(state)));',
+            '''  const auto name = metaEnum.valueToKey(static_cast<int>(state));
+  ipcSendToClient(QStringLiteral("connectionState"), name);
+  if (name && qEnvironmentVariableIsSet("INPUTBRIDGE_EVENTS")) {
+    const QJsonObject event{{"event", "input-state"}, {"state", QString::fromLatin1(name)}};
+    const auto data = QJsonDocument(event).toJson(QJsonDocument::Compact);
+    fprintf(stdout, "IB_EVENT %s\\n", data.constData());
+    fflush(stdout);
+  }''')
     replace('src/lib/server/Server.cpp', '#include "server/Server.h"', '''#include "server/Server.h"
 #include "deskflow/ipc/CoreIpcServer.h"
 #include <QJsonDocument>
@@ -168,6 +180,17 @@ static void inputbridgeEvent(const QJsonObject &event)
   fprintf(stdout, "IB_EVENT %s\\n", data.constData());
   fflush(stdout);
 }''')
+    replace('src/lib/server/Server.cpp', '  m_clients.try_emplace(name, client);',
+            '''  m_clients.try_emplace(name, client);
+  if (client != m_primaryClient) {
+    inputbridgeEvent({{"event", "input-peer"}, {"screen", QString::fromStdString(name)}, {"connected", true}});
+  }''')
+    replace('src/lib/server/Server.cpp', '  m_clients.erase(getName(client));',
+            '''  const auto name = getName(client);
+  m_clients.erase(name);
+  if (client != m_primaryClient) {
+    inputbridgeEvent({{"event", "input-peer"}, {"screen", QString::fromStdString(name)}, {"connected", false}});
+  }''')
     for owner, path in [('Computer', 'src/lib/deskflow/Computer'), ('PrimaryClient', 'src/lib/server/PrimaryClient')]:
         replace(path + '.h', 'bool isLockedToComputer() const;', 'bool isLockedToComputer(uint32_t *button = nullptr) const;')
         replace(path + '.cpp', f'bool {owner}::isLockedToComputer() const',

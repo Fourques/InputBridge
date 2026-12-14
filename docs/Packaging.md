@@ -52,7 +52,7 @@ python3 -m venv ./local/package-venv
   --out ./local/macos-review
 ```
 
-将 `OPENSSL_PREFIX` 设为选定的 OpenSSL 3 开发前缀并记录实际链接版本。脚本编译 Swift helper、冻结 Python，随后把独立的 Qt 运行库和原生程序放进应用包并校验签名结构。输出 `dist/InputBridge.app`、ZIP、源码及校验文件。包使用本地临时签名。
+将 `OPENSSL_PREFIX` 设为选定的 OpenSSL 3 开发前缀并记录实际链接版本。脚本编译 Swift helper、冻结 Python，随后把独立的 Qt 运行库和原生程序放进应用包并校验签名结构。输出 `dist/InputBridge.app`、ZIP、源码及校验文件。默认使用临时签名，仅用于开发。
 
 可在不接管键鼠的情况下验证：
 
@@ -64,7 +64,27 @@ QT_QPA_PLATFORM=offscreen DYLD_PRINT_LIBRARIES=1 \
 "$app/Contents/MacOS/InputBridge" --preview ./local/macos-review/preview.png
 ```
 
-正式签名、公证、提交和发布放在单独授权步骤。本流程不读取证书密钥、Apple 账号或签名存储凭据。Apple 的 [公证文档](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)说明了 Developer ID 和公证流程。
+### 本机免费固定签名
+
+在同一台 Mac 上反复开发和使用时，可自行创建一张仅用于代码签名的证书。此路径不调整系统信任，不申请 Apple 开发者会员。仅限自用，不要将此包作为面向公众的 Developer ID 安装包发布。
+
+首次在登录钥匙串创建一次，使用上文的打包环境运行：
+
+```sh
+./local/package-venv/bin/python packaging/local_identity.py --create
+```
+
+命令将私钥通过内存管道导入登录钥匙串并设置为不可导出，指定系统 `codesign` 工具使用。若已有同名证书则停止。后续复用打印的参数 `--mac-local-identity <40位指纹>`，将它加在上面的 macOS 打包命令后。可用 `security find-identity -p codesigning` 查找 `InputBridge Local Signing`。自签名不在 Apple 信任链中，列表可能显示 `CSSMERR_TP_NOT_TRUSTED`。无需手动设为始终信任。仅在自己发起构建并核实身份后，才在系统提示中授权钥匙串使用私钥。
+
+从第二个本机签名包起，同时传入 `--mac-upgrade-from /path/to/previous/InputBridge.app`。该检查绑定主程序和两个辅助程序的标识及证书指纹。更换 Mac、丢失私钥、证书到期或切换至 Apple 证书都需要重新建立签名基线，可能需要重新授权。省略两个签名选项会生成临时签名，勿用于覆盖本机固定签名包。
+
+### Apple 签名和升级检查
+
+运行 `security find-identity -v -p codesigning` 查看本机有效身份。在上述 macOS 构建命令中追加 `--mac-sign-identity "$SIGNING_SHA1"`，变量值为 Apple Development（开发）或 Developer ID Application（直接分发）的 40 位证书指纹。私钥保留在钥匙串。指定身份缺失或签名失败时打包中止。保持正式应用的 `org.inputbridge.desktop` 标识、安装路径和签名团队稳定。
+
+首次从临时签名迁移时使用固定身份构建，可能需重新授权。保留这份经过验证的签名包。后续构建同时追加 `--mac-upgrade-from /path/to/previous/InputBridge.app`，校验主程序、输入核心和拖放组件的标识、团队与旧包的指定要求。不要把临时签名包作为基线。签名验证通过后，还需在同一用户下覆盖升级并实测辅助功能、切屏和原生拖放。参见 [Apple 代码签名要求](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)。
+
+打包脚本不执行公证或发布。Apple 的 [公证文档](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)说明了 Developer ID 和公证流程。
 
 ## 生成 Linux X11 开发包
 

@@ -5,10 +5,17 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "inputbridge-desktop"
 dynamic = ["version"]
-description = "Local keyboard, mouse, and file sharing between computers"
+description = "Software KVM with file and image clipboard sharing and cross-screen drag and drop for macOS and Linux X11"
+readme = "README.md"
+keywords = ["software-kvm", "keyboard-sharing", "mouse-sharing", "clipboard", "drag-and-drop"]
 requires-python = ">=3.9"
 license = {text = "GPL-3.0-or-later"}
 dependencies = ["PySide6-Essentials>=6.7,<6.8", "cryptography>=42,<47"]
+
+[project.urls]
+Repository = "https://github.com/Fourques/InputBridge"
+Documentation = "https://github.com/Fourques/InputBridge/blob/main/docs/Quickstart.md"
+Issues = "https://github.com/Fourques/InputBridge/issues"
 
 [project.scripts]
 inputbridge = "inputbridge.__main__:main"

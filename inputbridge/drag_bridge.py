@@ -1,5 +1,6 @@
 """Connect real edge drags, native input focus, and authenticated file sessions."""
 import base64
+import os
 from pathlib import Path
 import sys
 import time
@@ -11,6 +12,7 @@ from .drag_native import LinuxDrag, MacDrag
 from .drag_transfer import DestinationUnconfirmed, commit_direct_items, commit_native_destination, drop_rows
 from .engine import screen_name
 from .files import Cancelled, TransferError
+from .routes import edge_target, neighbours
 from .images import MAX_PREVIEW_BYTES, decode_raster, png_bytes
 
 
@@ -21,7 +23,10 @@ class DragBridge(QObject):
         super().__init__(window)
         self.window, self.service, self.engine = window, window.service, window.engine
         self.native = None
-        self.peer_id = None
+        self.edges = {}
+        self.return_route = None
+        self.remote_gesture = None
+        self.focus = None
         self.context = None
         self.resume_delivery = None
         self.resumed_local = None
@@ -61,9 +66,24 @@ class DragBridge(QObject):
 
     def finish_future(self, future, callback):
         try:
-            callback(future.result())
+            if future is None:
+                callback()
+            else:
+                callback(future.result())
         except Exception as error:
             self.fail(error)
+
+    def watch_gesture(self, future, drag_id, callback=None):
+        def guarded():
+            try:
+                value = future.result()
+                if callback:
+                    callback(value)
+            except Exception as error:
+                if self.context and self.context['id'] == drag_id:
+                    self.cancel_drag(drag_id, notify=True)
+                self.fail(error)
+        future.add_done_callback(lambda _: self.future_ready.emit(None, guarded))
 
     def tick(self):
         context = self.context
@@ -96,7 +116,14 @@ class DragBridge(QObject):
                 pass
 
     def cancel_drag(self, drag_id, notify=False):
+        context = self.context
+        if self.remote_gesture and self.remote_gesture['id'] == drag_id:
+            self.remote_gesture = None
         self.clear_context(drag_id)
+        if context and context['id'] == drag_id and context.get('coordinator'):
+            if notify:
+                self.route_command(context, 'route-cancel')
+            return
         entry = self.incoming.get(drag_id)
         if entry:
             entry['record']['cancel'].set()
@@ -113,7 +140,7 @@ class DragBridge(QObject):
                 outgoing = self.service.drags.outgoing.pop(drag_id, None)
             if record or outgoing:
                 self.watch(self.service.io_pool.submit(self.service.drags.send,
-                    self.peer_id, 'cancel', {'id': drag_id}), lambda _: None)
+                    (record or outgoing)['peer'], 'cancel', {'id': drag_id}), lambda _: None)
         if isinstance(self.native, MacDrag):
             self.native.send({'op': 'cancel', 'drag': drag_id})
         elif self.native:
@@ -131,22 +158,30 @@ class DragBridge(QObject):
         layout = self.engine.active_layout
         if not layout:
             return
-        peers = [i for i in layout['positions'] if i != self.service.device_id]
-        if len(peers) != 1:
+        if sys.platform not in {'darwin', 'linux'}:
             return
-        self.peer_id = peers[0]
-        x, y = layout['positions'][self.service.device_id]
-        px, py = layout['positions'][self.peer_id]
-        side = 'right' if px > x else 'left' if px < x else 'down' if py > y else 'up'
+        if sys.platform == 'linux' and os.environ.get('XDG_SESSION_TYPE', '').lower() == 'wayland':
+            return
+        with self.service.lock:
+            self.edges = neighbours(layout, self.service.device_id, self.service.peers)
+            self.service.drags.layout = layout
+        if not self.edges:
+            return
         try:
             self.native = MacDrag(self) if sys.platform == 'darwin' else LinuxDrag(self)
             self.native.event.connect(self.native_event)
-            self.native.start(side)
+            self.native.start(tuple(self.edges))
         except Exception as error:
             self.fail(error)
             self.stop()
 
     def stop(self, *_):
+        self.edges = {}
+        self.return_route = None
+        self.remote_gesture = None
+        self.focus = None
+        with self.service.lock:
+            self.service.drags.layout = None
         self.feedback_timer.stop()
         self.window.drop_progress.reset()
         if self.context and self.engine.process.state() == QProcess.Running:
@@ -167,7 +202,14 @@ class DragBridge(QObject):
         self.incoming.clear()
 
     def source(self, event):
-        if not self.native or not self.peer_id or self.context:
+        peer_id = edge_target(self.edges, event.get('side'))
+        if not self.native or not peer_id or self.context or self.service.paused:
+            return
+        if self.service.remote_paused.get(peer_id) or self.service.online.get(peer_id) is False:
+            self.window.set_input_status('目标设备未开启文件共享')
+            return
+        layout = self.engine.active_layout
+        if not layout or peer_id not in self.service.peers:
             return
         drag_id = event.get('drag')
         self.service.drags.trace('native-edge', drag_id)
@@ -179,13 +221,12 @@ class DragBridge(QObject):
         if previous and paths != [previous.tree[name][0] for name in previous.manifest['roots']]:
             previous = None
         self.context = {'id': drag_id, 'source': self.service.device_id,
-                        'target': self.peer_id, 'armed': False, 'released': False,
+                        'target': peer_id, 'armed': False, 'released': False,
                         'paths': paths,
                         'deadline': time.monotonic() + 45}
-        self.window.transfer.show()
+        self.window.begin_transfer()
         self.window.transfer_title.setText('准备拖放')
         self.window.transfer_hint.setText('')
-        peer_id = self.peer_id
 
         def prepare():
             preview = None
@@ -202,7 +243,9 @@ class DragBridge(QObject):
 
         def ready(manifest):
             if not self.context or self.context['id'] != drag_id or self.context.get('released'):
-                self.service.io_pool.submit(self.service.drags.send, self.peer_id, 'cancel', {'id': drag_id})
+                with self.service.lock:
+                    self.service.drags.outgoing.pop(drag_id, None)
+                self.service.io_pool.submit(self.service.drags.send, peer_id, 'cancel', {'id': drag_id})
                 return
             self.context['armed'] = True
             self.context['manifest'] = manifest
@@ -213,9 +256,14 @@ class DragBridge(QObject):
             if self.controls_input():
                 self.engine.arm_file_drag()
             else:
-                future = self.service.io_pool.submit(self.service.drags.send, self.peer_id, 'arm', {'id': drag_id})
-                self.watch(future, lambda _: None)
-        self.watch(future, ready)
+                host = layout['controller_id']
+                if host == peer_id:
+                    command, fields = 'arm', {'id': drag_id}
+                else:
+                    command, fields = 'route-arm', {'id': drag_id, 'target': peer_id}
+                future = self.service.io_pool.submit(self.service.drags.send, host, command, fields)
+                self.watch_gesture(future, drag_id)
+        self.watch_gesture(future, drag_id, ready)
 
     def resume_source(self, context):
         drag_id = context['id']
@@ -223,6 +271,7 @@ class DragBridge(QObject):
         self.resumed_local = drag_id
         self.resume_snapshot = context.get('snapshot')
         self.window.transfer_title.setText('已回到来源屏')
+        self.window.dismiss_transfer.start(3000)
         self.native.resume_local(drag_id, context['paths'], context['manifest'])
         QTimer.singleShot(90000, lambda: self.cancel_drag(drag_id)
                           if self.resumed_local == drag_id else None)
@@ -251,9 +300,88 @@ class DragBridge(QObject):
                 self.service.io_pool.submit(self.service.drags.send, peer_id, 'return-up', {'id': drag_id})
             self.watch(delivered, release)
 
+    def route_command(self, context, action):
+        # Dispatch in focus order even if the physical release follows immediately.
+        previous = context.get('delivery')
+        def send():
+            if previous:
+                previous.result()
+            return self.service.drags.send(context['source'], action,
+                    {'id': context['id'], 'target': context['target']})
+        context['delivery'] = self.service.io_pool.submit(send)
+        self.watch_gesture(context['delivery'], context['id'])
+
+    def route_event(self, event):
+        action, ident = event['kind'], event['drag_id']
+        source, target = event['peer_id'], event['target']
+        context = self.context
+        if action == 'drag-route-arm':
+            if not self.controls_input() or not self.native:
+                return
+            if context and context['id'] == ident:
+                return
+            request = dict(id=ident, source=source, target=target, coordinator=True,
+                           armed=True, released=False, deadline=time.monotonic()+12)
+            if (context or self.focus != screen_name(source)
+                    or not {source, target} <= self.engine.input_peers):
+                self.route_command(request, 'route-cancel')
+                return
+            self.context = request
+            self.engine.arm_file_drag()
+            return
+        layout = self.engine.active_layout
+        if not layout or source != layout['controller_id'] or not self.native:
+            return
+        if action == 'drag-route-return-up':
+            if self.resumed_local == ident:
+                self.native.released(ident)
+            return
+        if not context or context['id'] != ident or context['target'] != target:
+            return
+        if action == 'drag-route-cancel':
+            self.cancel_drag(ident, notify=True)
+        elif action == 'drag-route-cross' and not context.get('crossed'):
+            context['crossed'] = True
+            context['deadline'] = time.monotonic()+90
+            self.forward_source(context)
+        elif action == 'drag-route-up' and context.get('crossed'):
+            self.send_release(context)
+        elif action == 'drag-route-return' and context.get('crossed'):
+            with self.service.lock:
+                outgoing = self.service.drags.outgoing.get(ident)
+                if not outgoing:
+                    return
+                outgoing['returned'] = True
+            self.service.io_pool.submit(self.service.drags.send, target, 'cancel', {'id': ident})
+            self.resume_source(context)
+
+    def forward_source(self, context):
+        ident, target = context['id'], context['target']
+        self.service.drags.handed_off(ident, target)
+        if isinstance(self.native, MacDrag):
+            self.native.send({'op': 'swallow', 'drag': ident})
+        else:
+            self.native.swallow(ident)
+        future = self.service.io_pool.submit(self.service.drags.send, target, 'begin', {'id': ident})
+        context['begin'] = future
+        self.watch_gesture(future, ident)
+
+    def send_release(self, context):
+        # A fast release must not race the begin request on another TLS connection.
+        def release():
+            context['begin'].result()
+            self.service.drags.send(context['target'], 'button-up', {'id': context['id']})
+        self.watch(self.service.io_pool.submit(release), lambda _: None)
+        self.clear_context(context['id'])
+
     def input_event(self, event):
         released = event['event'] == 'button-up' and event.get('button') == 1
+        if event['event'] == 'focus':
+            self.focus = event.get('to')
         if released:
+            if self.return_route:
+                self.route_command(self.return_route, 'route-return-up')
+                self.return_route = None
             self.release_resumed()
         context = self.context
         if not context:
@@ -263,12 +391,18 @@ class DragBridge(QObject):
                 event.get('from') == screen_name(context['target']) and
                 event.get('to') == screen_name(context['source'])):
             if not context.get('released') and event.get('buttons', 0) & (1 << 1):
-                self.return_to_source(context)
+                if context.get('coordinator'):
+                    self.route_command(context, 'route-return')
+                    self.return_route = context
+                    self.clear_context(drag_id)
+                else:
+                    self.return_to_source(context)
             else:
                 self.clear_context(drag_id)
             return
         if event['event'] == 'focus' and context.get('armed') and not context.get('crossed'):
             if event.get('from') != screen_name(context['source']) or event.get('to') != screen_name(context['target']):
+                self.cancel_drag(drag_id, notify=True)
                 return
             if not event.get('buttons', 0) & (1 << 1):
                 self.cancel_drag(drag_id, notify=True)
@@ -277,11 +411,11 @@ class DragBridge(QObject):
             self.resume_delivery = None
             context['deadline'] = time.monotonic() + 90
             self.service.drags.trace('input-crossed', drag_id)
-            if context['source'] == self.service.device_id:
-                self.service.drags.handed_off(drag_id, self.peer_id)
-                self.native.send({'op': 'swallow', 'drag': drag_id}) if isinstance(self.native, MacDrag) else self.native.swallow(drag_id)
-                future = self.service.io_pool.submit(self.service.drags.send, self.peer_id, 'begin', {'id': drag_id})
-                self.watch(future, lambda _: None)
+            self.return_route = None
+            if context.get('coordinator'):
+                self.route_command(context, 'route-cross')
+            elif context['source'] == self.service.device_id:
+                self.forward_source(context)
             else:
                 record = self.service.drags.incoming.get(drag_id)
                 if record is None or record['cancel'].is_set():
@@ -289,36 +423,57 @@ class DragBridge(QObject):
                     return
                 if not record['begun']:
                     record['begun'] = True
-                    self.service.emit('drag-begin', drag_id=drag_id, peer_id=self.peer_id)
-                future = self.service.io_pool.submit(self.service.drags.send, self.peer_id, 'swallow', {'id': drag_id})
+                    # Start on this focus event before a queued release can overtake it.
+                    self.begin(drag_id)
+                future = self.service.io_pool.submit(self.service.drags.send, context['source'], 'swallow', {'id': drag_id})
                 self.watch(future, lambda _: None)
         elif released:
+            if (context.get('crossed') and event.get('screen') and
+                    event['screen'] != screen_name(context['target'])):
+                self.cancel_drag(drag_id, notify=True)
+                return
             context['released'] = True
             self.engine.arm_file_drag(False)
             if not context.get('crossed'):
                 self.cancel_drag(drag_id, notify=True)
                 return
-            if context['target'] != self.service.device_id:
-                self.watch(self.service.io_pool.submit(self.service.drags.send,
-                    self.peer_id, 'button-up', {'id': drag_id}), lambda _: None)
+            if context.get('coordinator'):
+                self.route_command(context, 'route-up')
                 self.clear_context(drag_id)
-            elif isinstance(self.native, MacDrag):
-                self.native.send({'op': 'buttonUp', 'drag': drag_id})
+            elif context['target'] != self.service.device_id:
+                self.send_release(context)
+            else:
+                if isinstance(self.native, MacDrag):
+                    self.native.send({'op': 'buttonUp', 'drag': drag_id})
+                self.clear_context(drag_id)
 
     def service_event(self, event):
         kind, drag_id = event['kind'], event['drag_id']
-        if kind == 'drag-arm':
-            if not self.controls_input():
+        if kind in ('drag-finish', 'drag-source-retained', 'drag-cancel'):
+            self.forget_gesture(drag_id)
+        if kind.startswith('drag-route-'):
+            self.route_event(event)
+        elif kind == 'drag-arm':
+            if not self.native or event.get('peer_id') not in self.edges.values() or not self.controls_input():
                 return
             if self.context:
                 if self.context['id'] != drag_id:
                     self.cancel_drag(drag_id, notify=True)
+                return
+            if len(self.edges) > 1 and self.focus != screen_name(event['peer_id']):
+                self.cancel_drag(drag_id, notify=True)
                 return
             self.context = {'id': drag_id, 'source': event['peer_id'],
                             'target': self.service.device_id, 'armed': True, 'released': False,
                             'deadline': time.monotonic() + 12}
             self.engine.arm_file_drag()
         elif kind == 'drag-begin':
+            peer = event.get('peer_id')
+            if (peer not in self.edges.values() or
+                    (self.controls_input() and (not self.context or self.context['id'] != drag_id
+                     or self.context['source'] != peer or not self.context.get('crossed')))):
+                self.cancel_drag(drag_id, notify=True)
+                return
             self.begin(drag_id)
         elif kind == 'drag-button-up' and self.native:
             if isinstance(self.native, MacDrag):
@@ -328,9 +483,12 @@ class DragBridge(QObject):
         elif kind in ('drag-finish', 'drag-source-retained'):
             if not self.context or self.context['id'] == drag_id:
                 self.clear_context(drag_id)
+                self.window.dismiss_transfer.start(3500)
                 self.window.transfer_title.setText('拖放完成' if kind == 'drag-finish' else '已复制 · 源文件保留')
         elif kind == 'drag-return':
             context = self.context
+            if not context and self.remote_gesture and self.remote_gesture['id'] == drag_id:
+                context, self.remote_gesture = self.remote_gesture, None
             if (context and context['id'] == drag_id and context['source'] == self.service.device_id
                     and self.native and 'manifest' in context):
                 self.resume_source(context)
@@ -338,8 +496,14 @@ class DragBridge(QObject):
             if self.resumed_local == drag_id and self.native:
                 self.native.released(drag_id)
         elif kind == 'drag-swallow' and self.native:
-            if self.context and self.context['id'] == drag_id:
+            if (self.context and self.context['id'] == drag_id and self.engine.active_layout
+                    and event['peer_id'] == self.engine.active_layout['controller_id']):
                 self.service.drags.handed_off(drag_id, event['peer_id'])
+                # The controller owns the physical release. Keep just the return
+                # gesture, without the 12s arm timer cancelling a long transfer.
+                self.remote_gesture = self.context
+                self.clear_context(drag_id)
+                QTimer.singleShot(90000, lambda: self.forget_gesture(drag_id))
                 self.native.send({'op': 'swallow', 'drag': drag_id}) if isinstance(self.native, MacDrag) else self.native.swallow(drag_id)
         elif kind == 'drag-cancel':
             self.cancel_drag(drag_id)
@@ -371,6 +535,10 @@ class DragBridge(QObject):
                     entry['results'][event['index']] = event['result']
                 self.finish_drop(drag_id, entry)
 
+    def forget_gesture(self, drag_id):
+        if self.remote_gesture and self.remote_gesture['id'] == drag_id:
+            self.remote_gesture = None
+
     def begin(self, drag_id):
         self.service.drags.trace('native-begin', drag_id)
         if not self.native:
@@ -401,7 +569,7 @@ class DragBridge(QObject):
             if not result.cancelled() and (error := result.exception()) is not None and not isinstance(error, Cancelled):
                 self.service.emit('drag-receive-error', drag_id=drag_id)
         future.add_done_callback(receive_done)
-        self.window.transfer.show()
+        self.window.begin_transfer()
         self.window.transfer_title.setText('正在拖放')
         self.window.transfer_hint.setText('')
         if isinstance(self.native, MacDrag):
@@ -446,6 +614,7 @@ class DragBridge(QObject):
                 if result != 'dropped' and not entry.get('saving'):
                     entry['record']['cancel'].set()
                     self.window.transfer_title.setText('拖放已取消')
+                    self.window.dismiss_transfer.start(3000)
                 else:
                     self.window.transfer_title.setText('已放下')
                     self.track_drop_feedback(entry)
@@ -539,18 +708,31 @@ class DragBridge(QObject):
         results = [entry['results'].get(index, 'unconfirmed') for index in range(len(roots))]
         confirm = (record['move'] and record.get('item_receipts') and entry.get('move_target') and
                    not record['cancel'].is_set())
+        entry['awaiting_receipt'] = confirm
         self.cleanup(drag_id, notify=not confirm)
         sources = ['unknown' if confirm and result == 'saved' else 'retained' for result in results]
         self.window.show_drop_result(drag_id, drop_rows(roots, results, sources))
         if confirm:
             future = self.service.io_pool.submit(self.service.drags.confirm_items,
                 record['peer'], drag_id, record['manifest']['id'], results)
-            self.watch(future, lambda states: self.window.show_drop_result(
-                drag_id, drop_rows(roots, results, states), update=True))
+            def received(states):
+                if all(state in ('moved', 'retained') for state in states):
+                    self.release_cache(entry)
+                self.window.show_drop_result(drag_id, drop_rows(roots, results, states), update=True)
+            self.watch(future, received)
+
+    def release_cache(self, entry):
+        def release(future):
+            if not future.cancelled() and future.exception() is None:
+                self.service.cache.release(future.result())
+        if entry.get('future') is not None:
+            entry['future'].add_done_callback(release)
 
     def cleanup(self, drag_id, notify=True):
         entry = self.incoming.pop(drag_id, None)
         self.clear_context(drag_id)
+        if entry and not entry.get('awaiting_receipt'):
+            self.release_cache(entry)
         if entry and notify:
             action = 'cancel' if entry['record']['cancel'].is_set() else 'finish'
             self.watch(self.service.io_pool.submit(self.service.drags.send,

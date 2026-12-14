@@ -228,6 +228,23 @@ class NetworkTests(unittest.TestCase):
         self.a.remove_peer(self.b.device_id)
         self.assertFalse(self.b.poll_peer(self.a.device_id))
 
+    def test_first_failure_and_remote_pause_publish_state_transitions(self):
+        self.pair()
+        self.events(self.b)
+        ident = self.a.device_id
+        with patch('inputbridge.service.request_json', side_effect=OSError):
+            self.assertFalse(self.b.poll_peer(ident))
+            self.assertFalse(self.b.poll_peer(ident))
+        self.assertEqual([e['kind'] for e in self.events(self.b)], ['peers'])
+        for paused in (False, True, False):
+            self.a.set_paused(paused)
+            self.assertTrue(self.b.poll_peer(ident))
+            self.assertTrue(self.b.online[ident])
+            self.assertEqual(self.b.remote_paused[ident], paused)
+            self.assertEqual([e['kind'] for e in self.events(self.b)], ['peers'])
+        self.b.remove_peer(ident)
+        self.assertNotIn(ident, self.b.remote_paused)
+
     def test_pause_retires_offer_without_stopping_peer_server(self):
         self.pair()
         source = self.root / "one.txt"
