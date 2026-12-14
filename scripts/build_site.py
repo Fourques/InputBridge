@@ -72,6 +72,10 @@ def render(slug, zh):
 
 def build(out):
     out.mkdir(parents=True,exist_ok=True)
+    for retired in ('deskflow.html', 'deskflow-zh.html'):
+        path = out/retired
+        if path.is_file() and f'href="{URL}{retired}"' in path.read_text(encoding="utf-8"):
+            path.unlink()
     for file in ['demo.js','main.css','mark.png','ridge.jpg','card-en.jpg','card-zh.jpg']:
         shutil.copyfile(SITE/file,out/file)
     for file in ['workspace.png','workspace-en.png']:

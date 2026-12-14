@@ -43,10 +43,11 @@ class SiteTests(unittest.TestCase):
                 text = p.read_text(encoding='utf-8')
                 self.assertNotIn('[[', text)
                 self.assertNotIn('@@', text)
+                self.assertNotIn('deskflow', text.lower())
                 page = pages[p.name] = Page(text)
                 self.assertEqual(page.languages, {'en','zh-Hans','x-default'})
                 self.assertIn(page.schema['@type'], ('SoftwareApplication','TechArticle'))
-            self.assertEqual(len(pages), 14)
+            self.assertEqual(len(pages), 12)
             for name, page in pages.items():
                 for link in page.links:
                     if link.scheme:
