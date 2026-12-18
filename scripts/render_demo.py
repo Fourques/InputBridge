@@ -144,7 +144,7 @@ def main():
         p.resetTransform()
         p.drawPixmap(443, 32, mark(76))
         label(p, 670, 70, 'InputBridge', 50)
-        label(p, 640, 146, 'One keyboard. One mouse. Drag files between Mac and Linux.', 26, False)
+        label(p, 640, 146, 'Share a keyboard, mouse and files across Windows, macOS and Linux.', 26, False)
     card.save(str(dest/'cover.png'))
 
 

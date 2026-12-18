@@ -28,6 +28,6 @@ The tests use temporary profiles. The smoke test pairs two real processes over l
 | Native integration | [input core patches](native/engine/prepare.py), [macOS helper](native/drag/macos), [X11 source](inputbridge/drag_native.py) |
 | Source archives | [packaging](docs/Packaging.md), [source manifest](packaging/build.py) |
 
-Keep the original whenever delivery cannot be confirmed. Include a regression test for changed behavior. If you add public documentation or assets, include them in the source manifest and check the extracted package. The README illustration is generated with `python scripts/render_demo.py` using PySide6 and ffmpeg.
+Keep the original whenever delivery cannot be confirmed. Include a regression test for changed behavior. If you add public documentation or assets, include them in the source manifest and check the extracted package. Generate the three-screen illustration and sharing cards with `python scripts/site_art.py` (PySide6). Generate the drag-and-drop animation with `python scripts/render_demo.py` (PySide6 and ffmpeg).
 
 Never attach a profile, invitation, device identity or real desktop capture with private information. Identify any third-party code and include its upstream version and applicable license.

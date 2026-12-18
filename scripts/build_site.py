@@ -25,14 +25,14 @@ def render(slug, zh):
     url = lambda key,cn: URL + (page(key,cn) if cn or key!='index' else '')
     canonical = url(slug,zh)
     switch = page(slug,not zh)
-    title = pick('Share a keyboard, mouse and files between Mac and Linux','在 Mac 和 Linux 间共享键鼠与文件')
-    intro = pick('Drag files between Finder and Nautilus, paste screenshots and control Linux X11 from a Mac on your LAN. Try the interactive demo.',
-                 '用一套键鼠操作 Mac 和 Linux X11，在 Finder 和 Nautilus 之间拖放文件、粘贴截图。无需安装即可体验交互演示。')
+    title = pick('Share a keyboard and mouse across Windows, macOS and Linux','Windows、macOS 和 Linux 跨电脑共享键鼠与文件')
+    intro = pick('Open-source software KVM for Windows, macOS and Linux X11. Share a clipboard, paste screenshots and transfer folders directly over your LAN. Try the demo.',
+                 '开源局域网键鼠共享工具。一套键鼠操作 Windows、macOS 和 Linux X11，跨电脑复制文字、截图和文件夹，无需账号。在线体验 Finder 和 Nautilus 之间的跨屏拖放。')
     labels = {
         'keyboard-mouse': ('Keyboard and mouse', '共享键鼠'),
         'finder-nautilus': ('Finder and Nautilus', '文件跨屏拖放'),
         'screenshots': ('Paste screenshots', '跨屏粘贴截图'),
-        'universal-control-linux': ('Mac and Linux compatibility', '系统兼容性'),
+        'universal-control-linux': ('Supported systems and layouts', '系统与多机布局'),
         'large-files': ('Large transfers', '大文件传输'),
     }
     links = ''.join(f'<a href="{page(k,zh)}">{escape(labels[k][zh])}</a>' for k in GUIDES if k!=slug)
@@ -40,7 +40,7 @@ def render(slug, zh):
     if slug == 'index':
         main = (SITE/'index.html').read_text(encoding='utf-8').replace('@@guides', links)
         structured = {'@type':'SoftwareApplication','name':'InputBridge','applicationCategory':'UtilitiesApplication',
-                      'operatingSystem':['macOS','Linux X11'],'softwareVersion':'0.2.1','url':canonical,
+                      'operatingSystem':['Windows','macOS','Linux X11'],'softwareVersion':'0.2.1','url':canonical,
                       'downloadUrl':REPO+'/releases/download/v0.2.1/InputBridge-0.2.1-source.tar.gz',
                       'inLanguage':['en','zh-Hans'],'license':REPO+'/blob/main/LICENSE','description':intro,'offers':{'@type':'Offer','price':0,'priceCurrency':'USD'}}
     else:
@@ -66,7 +66,7 @@ def render(slug, zh):
 <meta property="og:url" content="{canonical}"><meta property="og:title" content="{name}">
 <meta property="og:site_name" content="InputBridge">
 <meta property="og:locale" content="{pick('en_US','zh_CN')}">
-<meta property="og:image:alt" content="[[Drag a file from a Mac to Linux|文件从 Mac 拖到 Linux]]">
+<meta property="og:image:alt" content="[[One pointer crossing Windows, macOS and Linux X11 screens|一个鼠标指针穿过 Windows、macOS 和 Linux X11 三块屏幕]]">
 <meta property="og:type" content="{('website' if slug == 'index' else 'article')}"><meta property="og:description" content="{escape(intro)}">
 <meta property="og:image" content="{URL}{pick('card-en.jpg','card-zh.jpg')}" ><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.png"><link rel="stylesheet" href="main.css">

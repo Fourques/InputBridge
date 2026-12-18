@@ -1,7 +1,7 @@
 <main>
 <section class="hero">
-  <h1>[[Two computers.|两台电脑，]]<br>[[One workspace|一张桌面]]<em>[[.|。]]</em></h1>
-  <p>[[One keyboard and mouse. Drag files between Mac and Linux.|一套键鼠控制 Mac 和 Linux，文件直接跨屏拖放。]]</p>
+  <h1>[[Cross the edge.|鼠标跨屏，]]<br>[[Keep typing|键盘跟随]]<em>[[.|。]]</em></h1>
+  <p>[[One keyboard and mouse across Windows, macOS and Linux.|Windows、macOS 和 Linux 共用一套键鼠。]]<br>[[Copy files and screenshots on one computer. Paste on another.|文件和截图，跨电脑复制粘贴。]]</p>
   <div class="actions"><a class="solid" href="#start">[[Get started|开始使用]]</a><a href="#try" id="play"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11L13 8Z"/></svg>[[Play demo|播放演示]]</a></div>
 </section>
 <section id="try" aria-label="[[Interactive simulation|交互模拟]]">
@@ -28,29 +28,34 @@
     <span id="status" role="status">[[Drag Dawn.png onto the other screen.|拖动 Dawn.png 到另一块屏幕。]]</span>
     <div><button id="copy">[[Copy|复制]]</button><button id="paste" disabled>[[Paste|粘贴]]</button><button id="reset" aria-label="[[Reset demo|重置演示]]" title="[[Reset demo|重置演示]]"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v6h6M4.5 10A8 8 0 1 1 6 18"/></svg></button></div>
   </div>
-  <p class="note">[[Interactive demo · Sample file only|交互演示 · 仅使用示例文件]]</p>
+  <p class="note">[[Browser demo only. Your files and clipboard stay untouched.|网页模拟演示，不读取你的文件或剪贴板。]]</p>
 </section>
 <section class="story" id="features">
-  <div><h2>[[Across the edge|跨屏操作]]<em>[[.|。]]</em></h2>
-  <details name="feature" open><summary>[[Switch screens|切换屏幕]]</summary><p>[[Move the pointer past the edge of your Mac to type and scroll on Linux. Set the wheel direction separately for each screen.|鼠标移过 Mac 边缘，键盘跟着切到 Linux。两端可单独设置滚轮方向。]]</p></details>
-  <details name="feature"><summary>[[Copy and paste|复制粘贴]]</summary><p>[[Copy a screenshot or folder. Paste it on the other computer once it arrives. The original stays put.|复制截图或文件夹，传完就能在另一台电脑粘贴。原件保留。]]</p></details>
-  <details name="feature"><summary>[[Drag and drop|拖放文件]]</summary><p>[[Drag between Finder and Nautilus. Check Last drop in the tray to see which items arrived and which originals went to Trash.|在 Finder 和 Nautilus 之间拖放。托盘的「上次拖放明细」会列出每项的保存结果和原件去向。]]</p></details>
+  <div><h2>[[One desk, many computers|多台电脑，一套键鼠]]<em>[[.|。]]</em></h2>
+  <details name="feature" open><summary>[[Type where you point|鼠标到哪，就在哪输入]]</summary><p>[[Arrange screens to match your desk. Move the pointer over an edge to type and scroll on the next computer. Each keeps its own display and apps. No video streaming or hotkey needed.|按桌上的位置排列屏幕，鼠标越过边缘，就能在另一台电脑上打字、滚动。每台电脑独立显示和运行应用，不用传输画面，也不用快捷键切换。]]</p></details>
+  <details name="feature"><summary>[[Paste a screenshot or a whole folder|一张截图，或整个文件夹]]</summary><p>[[Copy a screenshot on your laptop. Paste it into an editor on your workstation once it arrives. Files and folders work the same way, even with input sharing off.|在笔记本上截图，接收完成后，直接粘贴到工作站的图片编辑器。文件和文件夹也可以这样复制，不开键鼠共享也能传。]]</p></details>
+  <details name="feature"><summary>[[Drag a file into place|直接拖进目标文件夹]]</summary><p>[[Drag between Finder and Nautilus. Watch progress on the receiving screen, then open Last drop in the tray to see which items arrived and which originals went to Trash. To keep both copies, use copy and paste.|在 Finder 和 Nautilus 之间双向拖放。接收屏显示进度，托盘的「上次拖放明细」列出每项的保存结果和原件去向。两边都想保留，请用复制粘贴。]]</p></details>
+  <details name="feature"><summary>[[Share without a cloud account|局域网直传，无需账号]]</summary><p>[[Pair computers with a one-time invite. Files go directly between paired devices over TLS. Control file and input sharing independently.|用一次性邀请配对，文件在设备间通过 TLS 加密直传，不经过网盘。键鼠和文件共享可以分开开关。]]</p></details>
   </div>
   <figure><img alt="[[InputBridge workspace preview with two sample devices|InputBridge 两台示例设备界面]]" loading="lazy" width="556" height="389" src="[[workspace-en.png|workspace.png]]"><figcaption>[[InputBridge · Sample devices|InputBridge · 示例设备]]</figcaption></figure>
 </section>
 <section class="start" id="start">
-  <div><span class="tag">v0.2.1 · [[Source release|源码版]]</span><h2>[[Get started|开始使用]]</h2>
-  <p>[[Tested on Apple Silicon Mac and Linux X11 (GNOME).|实测环境为 Apple Silicon Mac 主控与 Linux X11（GNOME）。]]</p>
-  <a class="solid" href="@@repo/releases/download/v0.2.1/InputBridge-0.2.1-source.tar.gz">[[Download source|下载源码]]</a></div>
+  <div><h2>[[Get started|开始使用]]</h2>
+  <p>[[Install InputBridge on each computer, pair on a trusted LAN, then arrange your screens to match your desk.|在每台电脑上安装 InputBridge，在可信局域网内配对，再按桌上的位置排列屏幕。]]</p>
+  <a class="solid" href="@@repo/releases/download/v0.2.1/InputBridge-0.2.1-source.tar.gz">[[Download source|下载源码]] · v0.2.1</a></div>
   <div class="steps">
-    <h3>[[Files and images|文件与图片]]</h3><p>[[Run the Python app on both computers and pair on a trusted LAN.|两端运行 Python 应用，在可信局域网配对。]]</p>
-    <a href="@@repo/blob/main/docs/[[Quickstart|Installation]].md">[[Pair computers|安装与配对]] ↗</a>
-    <a class="tap" href="https://github.com/Fourques/homebrew-inputbridge">Homebrew ↗</a>
-    <h3>[[Keyboard, mouse and drag|键鼠与拖放]]</h3><p>[[Build the desktop app on each computer.|在两台电脑上分别构建桌面版。]]</p>
-    <a href="@@repo/blob/v0.2.1/docs/[[Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop|Packaging.md]]">[[Build instructions|构建步骤]] ↗</a>
+    <h3>[[Share keyboard, mouse and files|共享键鼠与文件]]</h3>
+    <p>[[Choose your desktop build. Native file dragging works between Finder and Nautilus.|选择对应系统的桌面版。Finder 和 Nautilus 之间还可直接拖放文件。]]</p>
+    <div class="systems">
+      <a href="@@repo/blob/main/docs/Windows.md">Windows <small>x64</small></a>
+      <a href="@@repo/blob/main/docs/[[Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop|Packaging.md]]">macOS <small>Apple Silicon</small></a>
+      <a href="@@repo/blob/main/docs/[[Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop|Packaging.md#生成-linux-x11-开发包]]">Linux <small>GNOME X11</small></a>
+    </div>
+    <h3>[[Only need files and images?|只想传文件和图片？]]</h3>
+    <p>[[Use the <a href="@@repo/blob/main/docs/Quickstart.md">Python app</a> or <a href="https://github.com/Fourques/homebrew-inputbridge">Homebrew on Apple Silicon</a>. No input core required.|使用 <a href="@@repo/blob/main/docs/Installation.md">Python 版</a> 或 Apple Silicon 上的 <a href="https://github.com/Fourques/homebrew-inputbridge">Homebrew 文件版</a>，不用编译键鼠核心。]]</p>
   </div>
 </section>
 <section id="guides"><h2>[[Guides|使用指南]]</h2><div class="links">@@guides</div></section>
-<aside>[[Copied files and images may reach all directly paired devices before paste. Pause sharing for sensitive content.|文件和图片可能在粘贴前就发往所有直接配对的设备。复制敏感内容前请暂停共享。]] <a href="@@repo/blob/main/SECURITY.md">[[Privacy|隐私说明]]</a></aside>
+<aside>[[Copied files and images may reach all directly paired computers before you paste. Input sharing can sync text, too. Turn off both switches before copying sensitive content.|文件和图片可能在粘贴前就发往所有直接配对的设备，键鼠共享还可能同步文字。复制敏感内容前，请关闭两个共享开关。]] <a href="@@repo/blob/main/SECURITY.md">[[Privacy|隐私说明]]</a></aside>
 </main>
 <script src="demo.js" defer></script>

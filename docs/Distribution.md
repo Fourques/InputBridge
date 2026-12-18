@@ -6,29 +6,29 @@
 
 ## Listing copy
 
+**GitHub About**
+
+> Open-source software KVM for Windows, macOS and Linux. Share one keyboard and mouse, copy screenshots and folders over your LAN, and drag files between Finder and Nautilus.
+
 **English**
 
-Share a keyboard and mouse between a Mac and a Linux X11 desktop. Drag files between Finder and Nautilus.
-
-> Move the pointer across the edge of your Mac screen to control a Linux workstation on the same local network. Copy a screenshot on one computer and paste it on the other. Drag a folder into the destination window and check which files arrived and which originals remain. InputBridge was tested with an Apple Silicon Mac controlling GNOME on X11. Version 0.2.1 ships as source with English and Simplified Chinese interfaces. Keyboard sharing and native drag and drop require a build on each computer.
+> Move the pointer past the screen edge and your keyboard follows. Paste a screenshot into an editor on another computer, copy an entire project folder, or drag a file between Finder and Nautilus. InputBridge connects Windows x64, Apple Silicon Macs and Linux X11 desktops directly over a local network. No account or cloud storage required. The desktop build includes the input core. The Python app can share files and images on its own.
 
 **简体中文**
 
-一套键鼠操作 Mac 和 Linux，文件直接在 Finder 和 Nautilus 之间拖放。
-
-> 两台电脑连上同一个局域网，在 Mac 上把鼠标移过屏幕边缘，就能操作 Linux 工作站。截图可以跨电脑粘贴，文件夹可以拖进目标窗口。遇到重名时，打开托盘里的拖放明细，逐项查看文件是否送达、原件是否保留。已实测 Apple Silicon Mac 主控搭配 GNOME X11。v0.2.1 提供源码和中英文界面，使用键鼠共享和原生拖放需在两端构建桌面包。
+> 一套键鼠，操作 Windows、macOS 和 Linux。鼠标移过屏幕边缘，键盘跟着切换。在一台电脑上截图，直接粘贴到另一台的图片编辑器；复制整个项目文件夹，或在 Finder 和 Nautilus 之间双向拖放。文件在局域网内直传，无需账号或网盘。桌面版内置键鼠核心，只传文件和图片也可以直接运行 Python 版。
 
 | Field | Value |
 | --- | --- |
 | Name | InputBridge |
 | Project | [Fourques/InputBridge](https://github.com/Fourques/InputBridge) |
 | Category | Software KVM · keyboard and mouse sharing |
-| Tags | macOS, Linux, X11, drag and drop, clipboard sharing, file transfer |
+| Tags | windows, macos, linux, x11, software-kvm, keyboard-sharing, mouse-sharing, clipboard-sharing, drag-and-drop, file-transfer |
 | License | Free and open source. [GPL-3.0-or-later](../LICENSE) for the application. [Third-party terms](../THIRD_PARTY_NOTICES.md) apply to bundled components. |
-| Media | [Desktop UI with example devices](images/workspace.png) · [Illustrated file transfer](images/handoff.gif) · [Cover](images/cover.png) |
+| Media | [Three-screen desk](images/desk.jpg) · [Desktop UI](images/workspace.png) · [Illustrated file transfer](images/handoff.gif) · [English card](../site/card-en.jpg) · [中文分享图](../site/card-zh.jpg) |
 | Privacy | With file sharing enabled, copied files and images can reach **all directly paired peers** before paste. [Pairing and privacy](../SECURITY.md) |
 
-Keep Windows, Wayland and multi-hop drag out of the tested-platform fields. If a form asks about moving originals, distinguish copy and paste from a confirmed move. See [transfer behavior](../README.md#copy-or-move).
+Describe native drag and drop specifically as Finder ↔ Nautilus on macOS and Linux X11. Use copy and paste for Windows. Do not advertise Wayland or multi-hop drag. See [transfer behavior](../README.md#copy-or-move).
 
 ## Directory checks
 
@@ -36,7 +36,7 @@ Policies checked on 2026-12-14. Recheck current rules before submitting. Search 
 
 | Destination | Next check |
 | --- | --- |
-| [AlternativeTo](https://alternativeto.net/faq/) | Verify the submitter's email, select Mac and Linux, and use English text without links or contact details in the description. Update the language and version sentence to match the release. |
+| [AlternativeTo](https://alternativeto.net/faq/) | Verify the submitter's email, select Windows, macOS and Linux, and use English text without links or contact details in the description. Update the language and version sentence to match the release. |
 | [OpenAlternative](https://openalternative.co/about) | The directory focuses on alternatives to proprietary products. Describe the overlap with Synergy as LAN keyboard and mouse sharing. Limit the claim to the tested pair. The [submission form](https://openalternative.co/submit) requires sign-in. Check its current fields and terms before proceeding. |
 | [Awesome Linux Software](https://github.com/luong-komorebi/Awesome-Linux-Software/blob/master/CONTRIBUTING.md) | Repository archived. If reopened, place one entry under **Remote Desktop**, alongside Barrier, alphabetized between Connections and PushBullet if the order holds. Link the open-source icon to the repository and the name to the setup guide. |
 | [Awesome Mac](https://github.com/jaywcjlove/awesome-mac/blob/master/docs/CONTRIBUTING.md) | [Four-language submission #5929](https://github.com/jaywcjlove/awesome-mac/pull/5929). Check the live status before suggesting updates. |

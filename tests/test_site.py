@@ -54,6 +54,11 @@ class SiteTests(unittest.TestCase):
             for home in ('index.html', 'index-zh.html'):
                 data = pages[home].schema
                 self.assertEqual(data['softwareVersion'], version)
+                platforms = {'Windows', 'macOS', 'Linux X11'}
+                self.assertEqual(set(data['operatingSystem']), platforms)
+                for platform in platforms:
+                    self.assertIn(platform, data['description'])
+                self.assertTrue(any(link.path.endswith('/docs/Windows.md') for link in pages[home].links))
                 self.assertTrue(data['downloadUrl'].endswith(f'/v{version}/InputBridge-{version}-source.tar.gz'))
                 self.assertIn(data['downloadUrl'], [link.geturl() for link in pages[home].links])
             for name, page in pages.items():

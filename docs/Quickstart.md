@@ -2,9 +2,13 @@
 
 [English overview](../README.md) · [中文安装指南](Installation.md) · [Source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.1)
 
+- **Files and images only:** use [Homebrew on Apple Silicon](#homebrew-on-apple-silicon) or [Python on macOS and Linux](#1-preview-the-workspace).
+- **Windows x64:** follow [Windows setup](Windows.md) for the desktop app or the PowerShell file-sharing commands.
+- **macOS and Linux X11:** [build the desktop app](#3-build-for-keyboard-mouse-and-drag-and-drop) for keyboard, mouse, text and native file drag and drop.
+
 InputBridge follows the system language. Run with `--language en` or `--language zh` to override it.
 
-Start with **InputBridge-0.2.1-source.tar.gz**. It contains the desktop app, tests, native integration sources and build scripts. The two Deskflow archives document the upstream and patched core. Neither is a standalone InputBridge installer.
+For the source release, choose **InputBridge-0.2.1-source.tar.gz**. It contains the desktop app, tests, native integration sources and build scripts. The two Deskflow archives are not installers. For the Windows desktop build, use the [current branch](Windows.md) instead.
 
 ## Homebrew on Apple Silicon
 
@@ -33,15 +37,11 @@ Open `local/preview.png`. This renders the actual UI with example devices in a t
 
 ## 2. Pair two computers
 
-Repeat the setup on both computers. Connect to a trusted private LAN, then start the app on each desktop:
+Connect both computers to a trusted private LAN. Start the app on each desktop. For a Python setup, run `.venv/bin/python -m inputbridge` on macOS or Linux, or [use PowerShell on Windows](Windows.md#file-sharing).
 
-```sh
-.venv/bin/python -m inputbridge
-```
-
-1. On the Mac, click **添加设备** (Add device) or **+**, then **复制邀请** (Copy invite). Send the invite privately to your other computer. Each invite works once for ten minutes.
-2. On Linux, open **添加设备**, paste the invite and choose **连接** (Connect). Check that **文件共享** (File sharing) is on at both ends.
-3. In Finder, select a disposable file and press **⌘C**. Wait for the receiving computer to finish, open an empty directory in Nautilus and press **Ctrl+V**. Check that both copies exist. Reverse the steps to test the other direction.
+1. On the computer with the keyboard, click **Add device** or **+**, then **Copy invite**. Send the invite privately to the other computer. Each invite works once for ten minutes.
+2. On the other computer, open **Add device**, paste the invite and choose **Connect**. Check that **File sharing** is on at both ends.
+3. Copy a test file in Explorer, Finder or Nautilus. Wait for the transfer to finish, then paste in an empty folder on the other computer. Use **Ctrl+C / Ctrl+V** on Windows and Linux, or **⌘C / ⌘V** on macOS.
 
 The file channel is independent of input sharing. When enabled, it can send a copied file or image to all directly paired peers before anyone pastes. Pause file sharing before copying private content. Text clipboard sharing belongs to the separate input core.
 
@@ -85,7 +85,7 @@ python3 -m venv .venv
 Native packages use separate profiles. Pair them again. Quit any other keyboard-sharing tool before enabling input.
 
 1. On the Mac, choose **排列** (Arrange), add the Linux screen if needed, position it beside the Mac and click **应用** (Apply).
-2. On Linux, open the Mac device menu and choose **跟随这台电脑的键鼠** (Follow this computer).
+2. On Linux, open the Mac device menu and choose **Use this device’s keyboard and mouse**.
 3. Enable **键鼠共享** (Input sharing) on both. Cross the edge and return before trying a drop.
 4. Drag a disposable file from Finder into an empty Nautilus folder. A confirmed move can send the original to Trash. Check **上次拖放明细** (Last drop) in the tray menu before deleting anything.
 
