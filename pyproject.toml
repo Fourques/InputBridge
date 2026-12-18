@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "inputbridge-desktop"
 dynamic = ["version"]
-description = "Software KVM with file and image clipboard sharing and cross-screen drag and drop for macOS and Linux X11"
+description = "Share a keyboard, mouse, clipboard and files across Windows, macOS and Linux X11 over your local network"
 readme = "README.md"
 keywords = ["software-kvm", "keyboard-sharing", "mouse-sharing", "clipboard", "drag-and-drop"]
 requires-python = ">=3.9"

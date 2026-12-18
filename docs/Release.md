@@ -1,6 +1,6 @@
 # 源码发行与二进制发布清单
 
-v0.2.0 为首个正式源码发行版。可在 **Apple Silicon macOS + x86_64 Linux X11** 本地构建和试用。Windows、Wayland、Intel Mac 和 Linux 主控需分别完成实机验收。
+v0.2.1 公开发布源码。桌面版构建见 [Windows x64](Windows.md)、[Apple Silicon Mac 与 x86_64 Linux X11](Packaging.md)。Wayland、Intel Mac 和 Linux 主控需分别完成实机验收。
 
 | 项目 | 当前准备 | 放行条件 |
 | --- | --- | --- |

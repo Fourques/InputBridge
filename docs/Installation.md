@@ -1,9 +1,12 @@
 # 安装与配对
 
+[中文首页](../README.zh-CN.md) · [English guide](Quickstart.md) · [v0.2.1 源码](https://github.com/Fourques/InputBridge/releases/tag/v0.2.1)
+
+- **只传文件和图片**：使用下方的 Homebrew 文件版或 [Python 版](#先试文件和图片)。
+- **共用键鼠、跨屏拖放**：直接在 Mac 和 Linux X11 上[构建桌面版](Packaging.md)，再按下方系统说明启动并[配对](#首次连接)。
+- **Windows x64**：参见 [Windows 桌面版与 PowerShell 文件共享](Windows.md)。
+
 应用默认跟随系统语言，支持 `--language zh` 和 `--language en`。
-
-
-[中文首页](../README.zh-CN.md) · [English guide](Quickstart.md) · [完整构建](Packaging.md)
 
 ## Homebrew · Apple Silicon Mac
 

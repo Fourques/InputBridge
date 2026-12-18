@@ -1,58 +1,62 @@
 <h1 align="center">InputBridge</h1>
-<p align="center"><strong>Two computers. One workspace.</strong></p>
+<p align="center"><strong>One keyboard and mouse across Windows, macOS and Linux.</strong><br>Copy on one computer. Paste on another.</p>
 <p align="center">
   <a href="README.zh-CN.md">简体中文</a> ·
-  <a href="docs/Quickstart.md">Get started</a> ·
-  <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.1">Download source</a> ·
-  <a href="docs/CHANGELOG.md">What's new</a>
+  <a href="https://fourques.github.io/InputBridge/#try"><strong>Try the interactive demo</strong></a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.1">Download source</a>
 </p>
+
+InputBridge is an open-source **software KVM**. Move the pointer past the screen edge and your keyboard follows. Each computer runs its own apps on its own display. Files travel directly over your local network, with no account or cloud storage.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/handoff.png">
-    <img src="docs/images/handoff.gif" alt="Illustration of dragging Dawn.png from Finder on a Mac to Files on Linux and back" width="920">
-  </picture>
+  <a href="https://fourques.github.io/InputBridge/#try">
+    <img src="docs/images/desk.jpg" alt="One pointer crossing Windows, macOS and Linux X11 screens. Open the interactive demo." width="920">
+  </a>
 </p>
 
-InputBridge is an open-source **software KVM** for computers on the same local network. Move the pointer past the edge of your Mac to control a Linux desktop. Each computer keeps its own display. Copy an image, paste a folder, or drag a file straight into the window where you want it.
+## What crosses the screen edge?
 
-**v0.2.1 source release** · English and Simplified Chinese. Tested with an Apple Silicon Mac controlling GNOME on X11. [Website and interactive demo](https://fourques.github.io/InputBridge/)
-
-## Try it
-
-| Goal | What you need |
-| --- | --- |
-| See the workspace | [Render a preview](docs/Quickstart.md#1-preview-the-workspace) on one computer. No pairing, network listener or clipboard access. |
-| Copy files and images | [Run the Python app](docs/Quickstart.md#2-pair-two-computers) on two computers and pair them. On Apple Silicon, try the [Homebrew file edition](https://github.com/Fourques/homebrew-inputbridge). |
-| Share input and drag files | [Build the desktop packages](docs/Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop). They include a modified Deskflow input core. No separate Deskflow installation required. |
+- **Keyboard, mouse and text.** Copy a command on your laptop, move to your workstation and paste it into a terminal. No hotkey to switch computers.
+- **Screenshots, files and folders.** Paste a screenshot straight into an editor on another computer, or copy an entire project folder. File sharing works even with input sharing off.
+- **A file you’re dragging.** Drag between Finder and Nautilus in either direction. Watch progress on the receiving screen and check each item in **Last drop**.
 
 <details>
-<summary><strong>View the desktop UI</strong> · example layout</summary>
-<br>
-<img src="docs/images/workspace-en.png" width="556" alt="InputBridge settings with a Linux workstation on the left, MacBook on the right and separate input and file switches">
+<summary>Watch a file move between Finder and Nautilus</summary>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/handoff.png">
+  <img src="docs/images/handoff.gif" alt="Dawn.png moves from Finder to Files on Linux and back" width="920">
+</picture>
+</details>
+
+## Get started
+
+Choose the **desktop build** for keyboard, mouse and text sharing. For files and images alone, run the **Python app** without compiling the input core. Both interfaces support English and Simplified Chinese.
+
+| Platform | Desktop build | Files and images only |
+| --- | --- | --- |
+| Windows x64 | [Windows setup](docs/Windows.md) | [PowerShell](docs/Windows.md#file-sharing) |
+| macOS · Apple Silicon | [Mac build](docs/Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop) | [Homebrew](docs/Quickstart.md#homebrew-on-apple-silicon) or [Python](docs/Quickstart.md#1-preview-the-workspace) |
+| Linux · GNOME on X11 | [Linux build](docs/Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop) | [Python](docs/Quickstart.md#1-preview-the-workspace) |
+
+1. Follow the instructions above on each computer. For the [v0.2.1 source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.1), choose `InputBridge-0.2.1-source.tar.gz`.
+2. [Pair on a trusted LAN](docs/Quickstart.md#2-pair-two-computers) with a one-time invite. Turn on the sharing options you need.
+3. [Arrange 2–8 computers](docs/MultiDevice.md) to match your desk. Choose one keyboard and mouse for the group. On Mac, tune [local and remote scrolling](docs/Scroll.md) independently.
+
+<details>
+<summary><strong>See the app and multi-computer layout</strong></summary>
+
+Layouts with three or more computers are experimental. A drag crosses one edge between directly paired neighbors.
+
+<img src="docs/images/workspace-en.png" width="556" alt="Example layout with a Linux workstation on the left, a MacBook on the right and independent input and file switches">
 </details>
 
 ## Copy or move?
 
-- **Keep the original.** Copy in Finder, wait for the receiving computer to finish, then paste in Files. The reverse works too. Copied screenshots can go straight into an image editor when the source app provides image data.
-- **Move a file.** Drag it across the screen edge. After a supported file manager confirms the save, InputBridge can move the original to the source computer’s Trash. A copy-only destination leaves it in place.
-- **Check each item.** If a name is already taken, check the last drop in the tray menu. Each row shows the destination result and the original’s status. If a receipt is missing, check both computers before deleting anything.
+**Copy and paste keeps the original.** Wait for the file to arrive before pasting. **Dragging between Finder and Nautilus** can move the original to Trash after the destination confirms the save. Copy-only destinations leave it in place. If the result is unclear, check both computers. On Windows, use copy and paste. Linux drag and drop requires X11, not Wayland.
 
-File sharing can send copied content to **all directly paired peers** while enabled. Pause it before copying sensitive material. [Pairing and privacy](SECURITY.md)
+**Privacy:** file transfers use TLS with pinned certificates. Copied files and images can reach **all directly paired computers before you paste**. Input sharing can also sync text. Turn off both switches or quit before copying sensitive content. [Security and privacy](SECURITY.md)
 
-## Platform status
-
-| Workflow | Status |
-| --- | --- |
-| Mac controller ↔ Linux X11 | Two-way screen switching, Finder ↔ Nautilus drops, file and image clipboard, and Mac mouse-wheel controls tested on physical devices. |
-| Three or more devices | Experimental. The layout supports 2–8 devices. A drop crosses one edge between directly paired neighbors. The three-node tests simulate input events. |
-| Windows x64 | [Developer build](docs/Windows.md) for the input core. Native file drops are unavailable. |
-| Wayland, Intel Mac, Linux controller | Outside the tested setup. Native Wayland drops are unavailable. |
-
-## Inside InputBridge
-
-The PySide6 desktop app handles pairing, file transfers and screen layout. The input core runs in its own process. On macOS, a Swift helper handles file promises. On Linux, the app uses X11 drag and drop. [Architecture and limitations](docs/Quickstart.md#how-it-works)
-
-[Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [Build from source](docs/Packaging.md) · [Release notes](docs/CHANGELOG.md)
+[Release notes](docs/CHANGELOG.md) · [Architecture](docs/Quickstart.md#how-it-works) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/Fourques/InputBridge/issues)
 
 InputBridge application code is [GPL-3.0-or-later](LICENSE). The modified Deskflow core, TwinDesk-derived Swift code and other components retain their own licenses. See [third-party notices](THIRD_PARTY_NOTICES.md).

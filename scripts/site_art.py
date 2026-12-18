@@ -65,7 +65,45 @@ def wallpaper():
     return image
 
 
-def social(image, zh):
+def desk(image):
+    tile = QImage(1920, 540, QImage.Format_RGB32)
+    tile.fill(QColor('#fafafa'))
+    p = QPainter(tile)
+    p.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+    p.scale(1.5, 1.5)
+    font = QFont('Helvetica Neue')
+    font.setWeight(QFont.DemiBold)
+    font.setPixelSize(27)
+    font.setLetterSpacing(QFont.AbsoluteSpacing, -0.7)
+    p.setFont(font)
+    for i, name in enumerate(('Windows', 'macOS', 'Linux X11')):
+        x = 232 + 408*i
+        crop = QRectF(960*i, 76, 960, 600 if i == 1 else 512)
+        monitor(p, QRectF(x-187, 35, 374, 246), image, crop, i == 1, False, False, False)
+        p.setPen(QColor('#181819'))
+        p.drawText(QRectF(x-180, 295, 360, 42), Qt.AlignCenter, name)
+    start = QPointF(309, 157)
+    path = QPainterPath(start)
+    path.cubicTo(452, 14, 625, 259, 793, 149)
+    path.quadTo(876, 94, 987, 113)
+    p.setBrush(Qt.NoBrush)
+    p.setPen(QPen(QColor('#ed3628'), 4, Qt.DotLine, Qt.RoundCap))
+    p.drawPath(path)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor('#ed3628'))
+    p.drawEllipse(start, 6, 6)
+    p.translate(998, 114)
+    cursor = QPainterPath(QPointF(0, 0))
+    for x, y in [(40, 25), (22, 30), (14, 49)]:
+        cursor.lineTo(x, y)
+    cursor.closeSubpath()
+    p.setPen(QPen(QColor('#ffffff'), 4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    p.drawPath(cursor)
+    p.end()
+    return tile
+
+
+def social(workspace, zh):
     tile = QImage(1280, 640, QImage.Format_RGB32)
     tile.fill(QColor('#fafafa'))
     p = QPainter(tile)
@@ -80,34 +118,10 @@ def social(image, zh):
         p.drawText(QRectF(x-630,y-50,1260,100), Qt.AlignCenter,text)
     p.drawPixmap(523, 32, mark(48))
     line(55,'InputBridge',32,x=672)
-    line(137,'两台电脑，一张桌面。' if zh else 'Two computers. One workspace.',61)
-    line(202,'一套键鼠，在 Mac 和 Linux 之间直接拖放文件。' if zh else
-         'Share a keyboard and mouse. Drag files between Mac and Linux.',27,QFont.Normal,'#454549')
-    for i, x in enumerate([362,918]):
-        monitor(p,QRectF(x-240,246,480,312),image,QRectF(i*1440,0,1440,900),not i,False,False,False)
-        line(591,['macOS  ·  Finder','Linux X11  ·  Nautilus'][i],22,QFont.DemiBold,x=x)
-    path=QPainterPath(QPointF(464,406))
-    path.quadTo(636,254,823,394)
-    p.setPen(QPen(QColor('#ef3729'),4,Qt.DotLine,Qt.RoundCap))
-    p.setBrush(Qt.NoBrush)
-    p.drawPath(path)
-    p.setPen(QPen(QColor('#505056'),2,Qt.DashLine))
-    p.setBrush(QColor(255,255,255,148))
-    p.drawRoundedRect(QRectF(786,361,86,67),9,9)
-    p.translate(457,405)
-    p.rotate(-8)
-    p.setPen(QPen(QColor('#adadaf'),1))
-    p.setBrush(QColor('#ffffff'))
-    p.drawRoundedRect(QRectF(-48,-36,96,72),6,6)
-    p.drawImage(QRectF(-43,-31,86,62),image,QRectF(0,0,1240,900))
-    p.rotate(8)
-    cursor=QPainterPath(QPointF(26,10))
-    for x,y in [(61,34),(45,36),(37,53)]:
-        cursor.lineTo(x,y)
-    cursor.closeSubpath()
-    p.setPen(QPen(QColor('#ffffff'),3,Qt.SolidLine,Qt.RoundCap,Qt.RoundJoin))
-    p.setBrush(QColor('#ed3628'))
-    p.drawPath(cursor)
+    line(137,'鼠标跨屏，键盘跟随。' if zh else 'Cross the edge. Keep typing.',61)
+    line(202,'在 Windows、macOS 和 Linux 之间共享键鼠、剪贴板和文件。' if zh else
+         'Share a keyboard, mouse and files across Windows, macOS and Linux.',27,QFont.Normal,'#454549')
+    p.drawImage(QRectF(0, 244, 1280, 360), workspace)
     p.end()
     return tile
 
@@ -120,6 +134,9 @@ if __name__ == '__main__':
     image = wallpaper()
     if not image.save(str(dest/'ridge.jpg'), 'JPEG', 89):
         raise RuntimeError('Cannot save panorama')
+    workspace = desk(image)
+    if not workspace.save(str(ROOT/'docs/images/desk.jpg'), 'JPEG', 94):
+        raise RuntimeError('Cannot save workspace')
     for zh, name in enumerate(('card-en.jpg','card-zh.jpg')):
-        if not social(image, zh).save(str(dest/name), 'JPEG', 95):
+        if not social(workspace, zh).save(str(dest/name), 'JPEG', 95):
             raise RuntimeError('Cannot save '+name)
