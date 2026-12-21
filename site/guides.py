@@ -1,12 +1,12 @@
 """Paired English and Simplified Chinese field guides for the public site."""
 GUIDES = {
 'keyboard-mouse': [
- ('Share one keyboard and mouse across computers','怎样让多台电脑共用一套键鼠？'),
- ('Install the desktop build on each computer. The one with the physical keyboard and mouse controls the others. Each keeps its own display.',
-  '在各台电脑上安装桌面版。连接实体键鼠的电脑是主控，每台电脑仍用自己的屏幕。'),
+ ('Share a keyboard and mouse across Windows, macOS and Linux X11','Windows、macOS 和 Linux X11 如何共用键鼠？'),
+ ('Install the desktop app on both computers. Choose the EXE for Windows x64, a DEB or AppImage for Ubuntu X11, or a source build for Apple silicon Macs.',
+  '两台电脑都需要桌面版。Windows x64 用 EXE，Ubuntu X11 选 DEB 或 AppImage。Apple 芯片 Mac 需从源码构建，Homebrew 版仅传文件和图片。'),
  ('Pair on a trusted network','在可信局域网内配对',
-  'Open Add device on the controller, choose Copy invite and send it privately to the other computer. Paste it in Add device and choose Connect. Each invite works once for ten minutes.',
-  '在主控点「添加设备」和「复制邀请」，私下发送给另一台电脑。在另一台的「添加设备」里粘贴邀请并点「连接」。邀请限用一次，十分钟内有效。'),
+  'On the computer with the keyboard, choose Add device → Copy invite. Send the invite privately to the other computer. Paste it in Add device and choose Connect. Each invite works once for ten minutes.',
+  '在连接键鼠的主控电脑上点「添加设备」和「复制邀请」，私下发送给另一台电脑。在另一台的「添加设备」里粘贴邀请并点「连接」。邀请限用一次，十分钟内有效。'),
  ('Arrange your screens','排列屏幕',
   'Choose Arrange on the controller, match the positions on your desk and click Apply. On each other computer, open the controller’s menu and choose Use this device’s keyboard and mouse. Turn on Input sharing on both ends.',
   '主控点「排列」，按实际位置摆好屏幕后点「应用」。其他电脑打开主控设备菜单，选择「跟随这台电脑的键鼠」。两端开启「键鼠共享」。'),

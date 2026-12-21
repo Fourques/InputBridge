@@ -13,6 +13,8 @@ REPO = 'https://github.com/Fourques/InputBridge'
 URL = 'https://fourques.github.io/InputBridge/'
 # Pin public links to a published source archive, independently of development builds.
 RELEASE = '0.2.2'
+# Public ownership proof for IndexNow, scoped to the project's Pages directory.
+INDEXNOW_KEY = 'fd0255047ba54b2fb679b8d02b5691ee'
 SOURCE = f'{REPO}/releases/download/v{RELEASE}/InputBridge-{RELEASE}-source.tar.gz'
 WINDOWS = f'{REPO}/releases/download/v{RELEASE}/InputBridge-{RELEASE}-windows-x64.exe'
 LINUX = f'{REPO}/releases/download/v{RELEASE}/InputBridge-{RELEASE}-linux-amd64.deb'
@@ -119,6 +121,7 @@ def build(out):
             (out/name).write_text(render(slug,zh),encoding='utf-8')
             urls.append('<url><loc>'+URL+('' if name=='index.html' else name)+'</loc></url>')
     (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+'\n'.join(urls)+'\n</urlset>\n')
+    (out/f'{INDEXNOW_KEY}.txt').write_text(INDEXNOW_KEY, encoding='utf-8')
     (out/'.nojekyll').touch()
 
 

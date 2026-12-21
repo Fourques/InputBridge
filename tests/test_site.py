@@ -41,6 +41,9 @@ class SiteTests(unittest.TestCase):
             for retired in ('deskflow.html', 'deskflow-zh.html'):
                 (dest/retired).write_text(f'<link rel="canonical" href="{generator["URL"]}{retired}">')
             generator['build'](dest)
+            key = generator['INDEXNOW_KEY']
+            self.assertRegex(key, r'^[a-zA-Z0-9-]{8,128}$')
+            self.assertEqual((dest/f'{key}.txt').read_text(encoding='utf-8'), key)
             pages = {}
             for p in dest.glob('*.html'):
                 text = p.read_text(encoding='utf-8')
