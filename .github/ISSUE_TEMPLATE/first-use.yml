@@ -1,0 +1,41 @@
+name: First setup feedback · 首次使用反馈
+description: Tell us what worked across two computers or where you got stuck. 记录双机试用结果或遇到的问题。
+title: "[Setup] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Public issue.** Leave out invites, addresses, device names, file paths and logs. [Report security issues privately](https://github.com/Fourques/InputBridge/security/policy).
+        **内容公开。** 请勿贴出邀请、地址、设备名、文件路径或日志。[安全问题请私下报告](https://github.com/Fourques/InputBridge/security/policy)。
+  - type: input
+    id: computers
+    attributes:
+      label: Computers · 设备组合
+      description: Put the computer with the keyboard first. 请把连接键鼠的电脑写在前面。
+      placeholder: Windows 11 (EXE) → Ubuntu 24.04 (X11, AppImage)
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: What worked? · 哪些操作成功了？
+      multiple: true
+      options:
+        - Not connected yet · 还没连上
+        - Paired · 已配对
+        - Typed on the other computer and moved back · 跨屏输入并回屏
+        - Pasted text or an image · 粘贴文字或图片
+        - Pasted a file and checked its contents · 粘贴文件并核对内容
+        - Dropped a file and checked both computers · 拖放并核对两端文件
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What did you try? · 具体试了什么？
+      description: One example is enough. If something failed, include the version and the first step that failed. 简述一个场景即可。若有问题，请写明版本和最先出错的步骤。
+  - type: input
+    id: source
+    attributes:
+      label: Where did you find InputBridge? · 从哪里发现了 InputBridge？
+      placeholder: GitHub, AlternativeTo, …

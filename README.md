@@ -33,7 +33,17 @@ InputBridge is an open-source software KVM. Move the pointer across a screen edg
 | macOS · Apple Silicon | [Build from source](docs/Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop) | [Homebrew](docs/Quickstart.md#homebrew-on-apple-silicon) or [Python](docs/Quickstart.md#1-preview-the-workspace) |
 | Linux · Ubuntu 22.04 / 24.04 x64 · X11 | [DEB](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-linux-amd64.deb) · [Portable AppImage](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-x86_64.AppImage) · [Install & verify](docs/Quickstart.md#ubuntu-x11) · [Build](docs/Quickstart.md#linux--gnome-x11) | [Python](docs/Quickstart.md#1-preview-the-workspace) |
 
-**Use the desktop app for keyboard, mouse and text sharing.** Install it on both computers, [pair with a one-time invite](docs/Quickstart.md#2-pair-two-computers) and arrange your screens to match your desk. Layouts with 3–8 computers are experimental.
+**For keyboard, mouse and text sharing**, install the desktop app on both computers. [Pair them](docs/Quickstart.md#2-pair-two-computers), then [arrange the screens and enable input](docs/Quickstart.md#connect-the-desktop-apps). Layouts with 3–8 computers are experimental.
+
+<details>
+<summary>First test · Type on the other computer and copy a file back</summary>
+
+1. Move the pointer across the shared edge. Type a line in a blank document and save it as a test file.
+2. With file sharing on at both ends, copy the file in the file manager. Move back to the first computer.
+3. When the transfer finishes, paste into an empty folder. Open the file and check the line. The original should still be on the other computer.
+
+[Share your setup and what worked](https://github.com/Fourques/InputBridge/issues/new?template=first-use.yml)
+</details>
 
 **[Mac scrolling](https://fourques.github.io/InputBridge/#try-wheel)** · Set local and remote wheel direction independently. Adjust speed, step and easing on the Mac without changing trackpad gestures.
 

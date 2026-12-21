@@ -33,7 +33,17 @@ InputBridge 是开源的局域网键鼠共享工具（软件 KVM）。鼠标跨�
 | macOS · Apple Silicon | [从源码构建](docs/Installation.md#macos) | [Homebrew](docs/Installation.md#homebrew--apple-silicon-mac) 或 [Python](docs/Installation.md#先试文件和图片) |
 | Linux · Ubuntu 22.04 / 24.04 x64 · X11 | [DEB](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-linux-amd64.deb) · [AppImage 免安装](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-x86_64.AppImage) · [安装与校验](docs/Installation.md#ubuntu-x11) · [源码构建](docs/Installation.md#linuxgnome--x11) | [Python](docs/Installation.md#先试文件和图片) |
 
-**共享键鼠和文字需要桌面版。** 在两台电脑上安装，用一次性邀请[配对](docs/Installation.md#首次连接)，再按实际位置[排列屏幕](docs/MultiDevice.md)。3–8 台布局为实验功能。
+**共享键鼠和文字需要桌面版。** 两台电脑安装后，[配对、排列屏幕并启用键鼠](docs/Installation.md#首次连接)。[3–8 台布局](docs/MultiDevice.md)为实验功能。
+
+<details>
+<summary>第一次试用 · 去另一台电脑打一行字，把文件复制回来</summary>
+
+1. 鼠标移到另一台电脑，在空白文档里打一行字，保存为测试文件。
+2. 确认两端都已开启文件共享。在文件管理器里复制这个文件，把鼠标移回来。
+3. 等传输完成，粘贴到空文件夹。打开文件核对文字，另一台电脑上的原件应当还在。
+
+[反馈设备组合和试用结果](https://github.com/Fourques/InputBridge/issues/new?template=first-use.yml)
+</details>
 
 **[Mac 滚轮](https://fourques.github.io/InputBridge/index-zh.html#try-wheel)** · Mac 和远端电脑的滚轮方向可以分别设置。本机平滑滚动可调速度、步长和缓动，保留触控板原有手感。
 

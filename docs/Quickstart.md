@@ -77,11 +77,13 @@ Connect both computers to a trusted private LAN. Start the app on each desktop. 
 2. On the other computer, open **Add device**, paste the invite and choose **Connect**. Check that **File sharing** is on at both ends.
 3. Copy a test file in Explorer, Finder or Nautilus. Wait for the transfer to finish, then paste in an empty folder on the other computer. Use **Ctrl+C / Ctrl+V** on Windows and Linux, or **⌘C / ⌘V** on macOS.
 
+For keyboard and mouse sharing, [connect the desktop apps](#connect-the-desktop-apps).
+
 The file channel is independent of input sharing. When enabled, it can send a copied file or image to all directly paired peers before anyone pastes. Pause file sharing before copying private content. Text clipboard sharing belongs to the separate input core.
 
 ## 3. Build for keyboard, mouse and drag and drop
 
-For keyboard sharing, build on **each Mac and Linux computer**. Windows users can use the [x64 installer](Windows.md). Homebrew and the Python app alone share files and images only.
+On macOS, build the desktop app from source. On [Ubuntu X11](#ubuntu-x11) and [Windows x64](Windows.md), you can install a desktop package and skip to [Connect the desktop apps](#connect-the-desktop-apps). Homebrew and the Python app alone share files and images only.
 
 Extract [InputBridge 0.2.2](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-source.tar.gz) and open a terminal in the extracted folder. Use Python 3.11 and fresh output directories. The build includes a modified Deskflow core. You do not need to install or run Deskflow separately.
 
