@@ -1,13 +1,13 @@
 <h1 align="center">InputBridge</h1>
-<p align="center"><strong>One desk. One cursor.</strong><br>Copy a screenshot on your Mac. Paste it on Linux. Drag a folder back.</p>
+<p align="center"><strong>One desk. One cursor.</strong><br>Share a keyboard and mouse. Copy text, images and files between computers.</p>
 <p align="center">
   <a href="README.zh-CN.md">简体中文</a> ·
   <a href="https://fourques.github.io/InputBridge/#try"><strong>Try the interactive demo</strong></a> ·
   <a href="#get-started">Get started</a> ·
-  <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.2">Download source</a>
+  <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.2">Downloads</a>
 </p>
 
-InputBridge is an open-source **software KVM**. Share one keyboard and mouse across Windows, macOS and Linux X11 by moving the pointer past a screen edge. Each computer runs its own apps. Files travel directly over your LAN, without an account or cloud storage.
+InputBridge is an open-source **software KVM for Windows, macOS and Linux X11**. Move past a screen edge and your keyboard follows the pointer. Set wheel direction separately on a Mac and the screens it controls. Drag folders between Finder and Nautilus. Files travel directly over your LAN through an encrypted connection. No account or cloud storage required.
 
 <p align="center">
   <a href="https://fourques.github.io/InputBridge/#try">
@@ -15,13 +15,16 @@ InputBridge is an open-source **software KVM**. Share one keyboard and mouse acr
   </a>
 </p>
 
-## From laptop to workstation
+## Work across computers as if they were one
 
-| Task | What to do |
+| On your desk | What you can do |
 | --- | --- |
-| Keep typing | Move the pointer to the next screen. Type, scroll or paste text there. |
-| Keep a copy on both | Copy an image, file or folder. Paste on the other computer once it arrives. |
-| Move into a folder | Drag between Finder and Nautilus in either direction. Watch progress on the receiving screen and check **Last drop** in the tray for each original. |
+| **Switch screens** | Put your Linux workstation to the left of your Mac in the layout. Move left to type, select text and scroll on Linux. Move right to come back. |
+| **Match wheel direction** | With a Mac in control, [set local and remote scrolling separately](https://fourques.github.io/InputBridge/scrolling.html) for each axis. Tune smoothing, speed, step and easing on the Mac without changing the trackpad. |
+| **Copy here, paste there** | Copy a paragraph on Windows and keep writing on Mac. Paste screenshots or images copied from the web into a chat. Copy a folder and paste it on another computer once it arrives. Both copies stay. |
+| **Drag to a folder** | Drag photos from Finder into a Nautilus folder on Linux, then drag the finished folder back. Move the mouse back as the transfer runs. Watch progress on the receiver and check **Last drop** in the tray for each file and its original. |
+
+**Input sharing** includes text. **File sharing** handles images, files and folders and can run independently. If the connection drops, choose **Reconnect** in the tray.
 
 <details>
 <summary>Watch a file move between Finder and Nautilus</summary>
@@ -45,7 +48,7 @@ The Windows installer is unsigned and installs for the current user. Build the d
 
 1. Follow the instructions above on each computer. For the [v0.2.2 source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2), choose `InputBridge-0.2.2-source.tar.gz`.
 2. [Pair on a trusted LAN](docs/Quickstart.md#2-pair-two-computers) with a one-time invite. Turn on the sharing options you need.
-3. [Arrange 2–8 computers](docs/MultiDevice.md) to match your desk. Layouts with three or more computers are experimental. Choose one keyboard and mouse for the group. On Mac, tune [local and remote scrolling](docs/Scroll.md) independently.
+3. [Arrange 2–8 computers](docs/MultiDevice.md) to match your desk. Layouts with three or more computers are experimental. Choose one keyboard and mouse for the group.
 
 <details>
 <summary><strong>See the app and multi-computer layout</strong></summary>

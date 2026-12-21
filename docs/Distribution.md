@@ -8,15 +8,15 @@
 
 **GitHub About**
 
-> Open-source software KVM for Windows, macOS and Linux X11. Share a keyboard and mouse, paste screenshots over your LAN and drag folders between Finder and Nautilus.
+> Open-source software KVM for Windows, macOS and Linux X11. Share one keyboard and mouse, copy text, images and files over your LAN, and drag folders between Finder and Nautilus. Tune wheel direction and smooth scrolling on Mac.
 
 **English**
 
-> Copy a screenshot on your Mac. Paste it into an editor on Linux. Drag the finished folder back. InputBridge lets you use one keyboard and mouse across Windows, macOS and Linux X11. Files travel directly over your local network, without a cloud account. Native drag and drop works between Finder and Nautilus.
+> Use your computers as if they were one. Move the pointer across a screen edge and keep typing. Copy a paragraph, a screenshot or an entire folder on one computer and paste it on another. Drag files directly between Finder and Nautilus. With a Mac in control, adjust local and remote wheel direction independently. InputBridge works over your LAN on Windows, macOS and Linux X11, with no cloud account.
 
 **简体中文**
 
-> 在 Mac 上复制截图，到 Linux 上粘贴。处理完，再把整个文件夹拖回来。InputBridge 让 Windows、macOS 和 Linux X11 共用一套键鼠，鼠标移过去，键盘就跟过去。文件在局域网内直传，无需账号。支持 Finder 与 Nautilus 双向拖放。
+> 多台电脑，用起来像一台。InputBridge 让 Windows、macOS 和 Linux X11 共用一套键鼠。鼠标移过去，键盘就跟过去。文字、图片和文件都能跨机复制粘贴，Finder 和 Nautilus 之间还能双向拖放。用 Mac 主控时，可以分开调整本机和跨屏滚轮方向，单独开启本机平滑滚动。文件在局域网内加密直传，无需账号或网盘。
 
 **Demo** · [Try it in your browser](https://fourques.github.io/InputBridge/#try) · [在线体验跨屏拖放](https://fourques.github.io/InputBridge/index-zh.html#try)
 

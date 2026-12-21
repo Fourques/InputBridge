@@ -82,12 +82,14 @@ button:disabled{opacity:.48;cursor:default;color:inherit}
 figure img{width:100%;height:auto;display:block;border-radius:2.3%;box-shadow:0 1.4rem 2.2rem #18182121,0 0 0 1px #0001}
 figcaption{text-align:center;position:absolute;bottom:5%;left:0;width:100%}
 .story h2,.start h2,#guides h2{margin-bottom:2rem}
-details,.links a{border-top:1px solid var(--line)}
-summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;cursor:pointer;list-style:none;font-size:1.16rem;letter-spacing:-.025em;padding:18px 0;font-weight:550}
-summary::-webkit-details-marker{display:none}
-summary:after{content:"+"}
-details[open] summary:after{content:"−";color:var(--red)}
-details p{padding-bottom:1.5rem}
+.story dl{margin:0}
+.story dt,.links a{border-top:1px solid var(--line)}
+.story dt{padding:1em 0 .3em;font-size:1.12rem;line-height:1.35;letter-spacing:-.02em;font-weight:620}
+.story dd{margin:0 0 1.25em;color:var(--muted);text-wrap:pretty}
+.story dd:last-child{margin-bottom:0}
+.story dd a{color:var(--ink);white-space:nowrap;text-decoration-color:var(--red)}
+.story h2{font-size:clamp(2rem,3.6vw,3.2rem)}
+:lang(zh) .story h2{font-size:clamp(1.6rem,3.2vw,2.65rem)}
 .start{background:#19191b;color:white;padding:7%;border-radius:24px}
 .start p{color:#c6c6c9;margin:16px 0}
 .start a.solid{background:white;color:#111;margin-top:18px;padding:0 1em}
@@ -113,14 +115,15 @@ article h2{font-size:1.65rem;letter-spacing:-.035em;margin:40px 0 12px}
 article p{font-size:1.125rem;line-height:1.75}
 article .solid{margin-top:40px}
 @media(max-width:760px){
-  nav{height:66px}nav div a:first-child{display:none}.logo{font-size:1.06rem;gap:6px}.logo img{width:27px;height:27px}
+  nav{height:66px}.logo{font-size:1.06rem;gap:6px}.logo img{width:27px;height:27px}
   nav div{gap:13px;font-size:.86rem}.lang{padding-left:12px}
   .hero{padding-top:38px}.hero p{max-width:35em;text-wrap:balance}.hero h1{font-size:clamp(2.36rem,10.4vw,4.2rem)}
   .actions a{padding:0 clamp(12px,4vw,17px);height:44px}
   .hero p br{display:none}
   .hero p{max-width:25em}
-  :lang(zh) .hero p{max-width:17em}
-  :lang(zh) .hero h1{font-size:min(9vw,3.65rem)}
+  :lang(zh) .hero p span{white-space:nowrap}
+  :lang(zh) .hero p{max-width:24em}
+  :lang(zh) .hero h1{font-size:min(7.35vw,3.5rem)}
   #try{margin-top:53px}.device{width:47%}.screen{padding:0}.file{min-width:44px;min-height:44px;align-content:center}
   .photo{width:10cqw;border-width:2px}.file span:last-child{font-size:.75rem;padding:0 .32rem}
   .target{width:max(44px,10cqw);min-height:38px;border-width:1.5px}.pointer{width:5cqw}
@@ -130,7 +133,8 @@ article .solid{margin-top:40px}
   .story figure{margin-top:27px;padding:13% 6% 16%}
   .start{padding:38px 26px}.steps{margin-top:45px}footer{gap:18px}
 }
-@media(max-width:400px){nav div a:nth-child(2){display:none}.start a.solid{font-size:.9rem}}
+@media(max-width:460px){nav div a:nth-child(2){display:none}.start a.solid{font-size:.9rem}}
+@media(max-width:355px){nav div a:nth-child(3){display:none}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
 
 .file:disabled{opacity:1}
@@ -146,7 +150,7 @@ article .solid{margin-top:40px}
   .platforms{margin:1.1rem 0}
 }
 @media(max-width:420px){
-  :lang(zh) .hero h1{font-size:8.8vw}
+  :lang(zh) .hero h1{font-size:clamp(2.15rem,10vw,2.65rem)}
   .hero p{font-size:1rem}
   .demoTools button{height:44px}
 }

@@ -29,18 +29,18 @@ def render(slug, zh):
     url = lambda key,cn: URL + (page(key,cn) if cn or key!='index' else '')
     canonical = url(slug,zh)
     switch = page(slug,not zh)
-    title = pick('Share a keyboard, mouse and files across computers', '一套键鼠，多台电脑 · 跨屏拖放与复制粘贴')
-    intro = pick('Open-source software KVM for Windows, macOS and Linux X11. Share a keyboard and mouse, paste screenshots and drag folders between Finder and Nautilus.',
-                 '开源局域网键鼠共享工具。Windows、macOS 和 Linux X11 共用一套键鼠，跨屏粘贴截图和文件。支持 Finder 与 Nautilus 双向拖放，无需账号。')
+    title = pick('Share a keyboard, mouse and clipboard across computers', '跨屏共享键鼠、剪贴板与文件拖放')
+    intro = pick('Share a keyboard and mouse across Windows, macOS and Linux X11. Copy text, images and files over your LAN, tune scrolling on Mac and drag folders between Finder and Nautilus.',
+                 '开源局域网键鼠共享工具。Windows、macOS 和 Linux X11 跨机复制粘贴文字、图片和文件。Mac 可分开调节本机与跨屏滚轮方向，支持 Finder 与 Nautilus 双向拖放。')
     labels = {
         'keyboard-mouse': ('Keyboard and mouse', '共享键鼠'),
-        'finder-nautilus': ('Finder and Nautilus', '文件跨屏拖放'),
-        'screenshots': ('Paste screenshots', '跨屏粘贴截图'),
+        'scrolling': ('Mac wheel direction and smoothing', 'Mac 滚轮方向与平滑滚动'),
+        'finder-nautilus': ('Drag between Mac and Linux', 'Mac 与 Linux 双向拖放'),
+        'screenshots': ('Copy text, images and files', '复制粘贴文字、图片和文件'),
         'universal-control-linux': ('Supported systems and layouts', '系统与多机布局'),
         'large-files': ('Large transfers', '大文件传输'),
     }
     links = ''.join(f'<a href="{page(k,zh)}">{escape(labels[k][zh])}</a>' for k in GUIDES if k!=slug)
-    links += f'''<a href="{REPO}/issues">[[Help and feedback|问题反馈]]</a>'''
     if slug == 'index':
         main = (SITE/'index.html').read_text(encoding='utf-8').replace('@@guides', links)
         main = main.replace('@@source', SOURCE).replace('@@version', RELEASE).replace('@@windows', WINDOWS)
@@ -82,7 +82,7 @@ def render(slug, zh):
 <div><a href="{home}#features">[[Features|功能]]</a><a href="{home}#guides">[[Guides|指南]]</a><a href="{REPO}">GitHub</a><a class="lang" href="{switch}" lang="{pick('zh-Hans','en')}">[[中文|EN]]</a></div></nav>
 {main}
 <footer><span>InputBridge · GPL-3.0-or-later</span><a href="{REPO}/releases/tag/v{RELEASE}">[[Release notes|发行说明]]</a>
-<a href="{REPO}">GitHub ↗</a></footer>
+<a href="{REPO}/issues">[[Help and feedback|问题反馈]]</a><a href="{REPO}">GitHub ↗</a></footer>
 </body></html>'''
     return re.sub(r'\[\[([^|]+)\|([^\]]+)\]\]',lambda m:m[1+zh],html.replace('@@repo',REPO))
 

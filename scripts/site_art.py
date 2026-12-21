@@ -118,9 +118,9 @@ def social(workspace, zh):
         p.drawText(QRectF(x-630,y-50,1260,100), Qt.AlignCenter,text)
     p.drawPixmap(523, 32, mark(48))
     line(55,'InputBridge',32,x=672)
-    line(137,'一套键鼠，多台电脑。' if zh else 'One desk. One cursor.',64)
-    line(202,'在 Mac 上复制截图，到 Linux 上粘贴。再把整个文件夹拖回来。' if zh else
-         'Copy a screenshot on your Mac. Paste it on Linux. Drag a folder back.',27,QFont.Normal,'#454549')
+    line(137,'多台电脑，用起来像一台。' if zh else 'One desk. One cursor.',64)
+    line(202,'共享键鼠和剪贴板，跨屏拖放文件，单独调节滚轮方向。' if zh else
+         'Share a keyboard, mouse and clipboard. Drag files between Mac and Linux.',27,QFont.Normal,'#454549')
     p.drawImage(QRectF(0, 244, 1280, 360), workspace)
     p.end()
     return tile

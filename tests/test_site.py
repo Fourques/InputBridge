@@ -50,7 +50,13 @@ class SiteTests(unittest.TestCase):
                 page = pages[p.name] = Page(text)
                 self.assertEqual(page.languages, {'en','zh-Hans','x-default'})
                 self.assertIn(page.schema['@type'], ('SoftwareApplication','TechArticle'))
-            self.assertEqual(len(pages), 12)
+            routes = {'index', 'keyboard-mouse', 'scrolling', 'finder-nautilus',
+                      'screenshots', 'large-files', 'universal-control-linux'}
+            self.assertEqual(set(pages), {slug + suffix for slug in routes
+                                          for suffix in ('.html', '-zh.html')})
+            for suffix in ('.html', '-zh.html'):
+                home_links = {link.path for link in pages['index' + suffix].links}
+                self.assertTrue({k + suffix for k in routes - {'index'}} <= home_links)
             version = pages['index.html'].schema['softwareVersion']
             for home in ('index.html', 'index-zh.html'):
                 data = pages[home].schema
