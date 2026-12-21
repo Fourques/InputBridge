@@ -2,11 +2,23 @@
 
 [中文首页](../README.zh-CN.md) · [English guide](Quickstart.md) · [v0.2.2 源码](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2)
 
-共享键鼠和文字需要桌面版。Windows x64 可[下载安装包并校验](Windows.md)，[Mac](#macos) 和 [Linux X11](#linuxgnome--x11) 需从源码构建。两端安装后，按[首次连接](#首次连接)配对。
+共享键鼠和文字需要桌面版。[Windows x64](Windows.md) 与 [Ubuntu 22.04 x64](#ubuntu-2204) 可直接安装。[Mac](#macos) 和[其他 Linux X11 环境](#linuxgnome--x11)请从源码构建。两端安装后，按[首次连接](#首次连接)配对。
 
 只传文件和图片，可用 [Homebrew](#homebrew--apple-silicon-mac) 或 [Python](#先试文件和图片)。
 
 应用默认跟随系统语言，支持 `--language zh` 和 `--language en`。
+
+## Ubuntu 22.04
+
+将 [DEB 安装包](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-linux-amd64.deb) 和 [SHA256SUMS-linux](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/SHA256SUMS-linux) 保存在同一目录。登录时选择「Ubuntu on Xorg」，用 `echo "$XDG_SESSION_TYPE"` 确认显示 `x11`。退出旧版 InputBridge，在下载目录运行
+
+```sh
+sha256sum -c SHA256SUMS-linux --ignore-missing && sudo apt install ./InputBridge-0.2.2-linux-amd64.deb
+```
+
+安装包未签名，请确认 DEB 校验通过。系统会自动安装所需依赖。从应用菜单打开 **InputBridge**，按[首次连接](#首次连接)配对，即可共享键鼠、剪贴板及拖放文件。无需另装 Deskflow 或配置 Python 环境。
+
+升级、卸载前先退出。运行 `sudo apt remove inputbridge` 卸载，保留 `${XDG_DATA_HOME:-$HOME/.local/share}/inputbridge` 中的设备数据。安装包不迁移自定义配置，也不修改登录启动项。
 
 ## Homebrew · Apple Silicon Mac
 
@@ -19,6 +31,8 @@ inputbridge
 ```
 
 独立配置目录为 `~/Library/Application Support/InputBridge Files`.
+
+旧版用户请先退出应用，再运行 `brew update && brew upgrade fourques/inputbridge/inputbridge`。
 
 ## 先试文件和图片
 

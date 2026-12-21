@@ -1,6 +1,10 @@
 # Release notes · 版本记录
 
-## v0.2.2 · Windows x64
+## v0.2.2 · Windows x64 & Ubuntu amd64
+
+[Ubuntu 22.04 X11 · DEB](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-linux-amd64.deb) · [SHA256SUMS-linux](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/SHA256SUMS-linux) · [Install](Quickstart.md#ubuntu-2204) · [安装](Installation.md#ubuntu-2204)
+
+The unsigned DEB includes the keyboard and mouse core, clipboard and native drag and drop. Ubuntu 版已集成键鼠、剪贴板与原生拖放。Homebrew 同步至 0.2.2，仍为文件与图片版。
 
 [Windows x64 · EXE](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-windows-x64.exe) · [SHA256SUMS and source](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2)
 

@@ -99,7 +99,7 @@ figure img{width:100%;height:auto;display:block;border-radius:2.3%;box-shadow:0 
 .systems small,.systems strong{color:#cacacf;font-size:.94rem;font-weight:450}
 .systems small{padding-left:.25em}
 .systems a:after{content:'↗';color:#bcbcc0}
-.systems a:first-child:after{content:'↓';color:#ff7468}
+.systems a:is([href$=".deb"],[href$=".exe"]):after{content:'↓';color:#ff7468}
 .systems a:is(:hover,:focus-visible) :is(strong,small),.systems a:is(:hover,:focus-visible):after{color:inherit}
 .file-edition{grid-column:1/-1;padding-top:1.55em;flex-wrap:wrap}
 @media(max-width:960px){

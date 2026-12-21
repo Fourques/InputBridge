@@ -98,6 +98,19 @@ python3 packaging/build.py linux \
 
 如果使用 Ninja，可追加 `--ninja /path/to/ninja`。自定义 sysroot 可用多个 `--cmake-arg=-DNAME=value`。Linux 工件包含应用源码、内置核心及核心专用 Qt 库和平台插件。界面通过独立虚拟环境安装，系统提供基础运行库。请在目标发行版的干净环境检查 `ldd`，再以 `QT_QPA_PLATFORM=offscreen LD_DEBUG=libs local/engine/inputbridge-core --version` 检查核心加载路径。检查日志里 Core、Gui 等 Qt 库和平台插件的位置均位于 `engine/qt/`。实际 X11 使用、配对和双向切屏还要在图形会话验收。
 
+## Ubuntu 22.04 amd64 DEB
+
+面向用户的[安装步骤](Installation.md#ubuntu-2204)。维护者在 Ubuntu 22.04 x86_64 上完成上面的原生构建后，使用 [Linux 源码补充包](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-linux-sources.zip) 里的 BUILD.md、打包脚本和声明。依赖清单见 `packaging/linux_deb.py`。构建时会核对两份界面依赖和 ICU 许可文本的 SHA-256，仅收集所需模块。系统提供 Python 3、python3-cryptography 和 X11 运行库。
+
+```sh
+python3 -m pip download --dest wheels --no-deps --only-binary=:all: PySide6-Essentials==6.7.3 shiboken6==6.7.3
+tar -xOf icu4c-73_2-src.tgz icu/LICENSE > ICU.txt
+python3 packaging/linux_deb.py --build local/linux-review --wheels wheels --icu-license ICU.txt --out dist
+dpkg-deb --info dist/*.deb
+```
+
+发布前用干净 Ubuntu 环境分别检查普通用户启动、中英文预览、X11 双节点共享、文件拖放、重装与卸载。检查包内文件清单、许可证和对应源码，禁止打包用户配置或自启项。
+
 ## 校验
 
 在构建输出目录运行 `shasum -a 256 -c SHA256SUMS`（Linux 可用 `sha256sum -c SHA256SUMS`）。公共源码测试：

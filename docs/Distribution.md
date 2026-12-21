@@ -2,7 +2,7 @@
 
 [Source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2) · [Setup](Quickstart.md) · [中文安装](Installation.md) · [Release checks](Release.md)
 
-**Release covered here — v0.2.2, Windows x64 installer (unsigned) and source.** Check the version linked from each listing before updating its claims.
+**Release covered here — v0.2.2, Windows x64 and Ubuntu 22.04 amd64 X11 installers (unsigned) and source.** Check the version linked from each listing before updating its claims.
 
 ## Listing copy
 
@@ -56,6 +56,6 @@ The [project Homebrew tap](https://github.com/Fourques/homebrew-inputbridge) pro
 
 ### Linux
 
-Test the release on a clean GNOME X11 workstation. Check the desktop launcher, tray, native dependencies, pairing, file access, mixed-name drops and pointer return. Verify the shipped libraries against the corresponding source inventory. AppImage and Debian packages need separate installation and removal tests.
+The [Ubuntu 22.04 DEB](Quickstart.md#ubuntu-2204) targets amd64 and X11. Test each release on a clean GNOME X11 workstation. Check the desktop launcher, tray, native dependencies, pairing, file access, mixed-name drops and pointer return. Verify the shipped libraries against the corresponding source inventory. AppImage and Debian packages need separate installation and removal tests.
 
 [Flathub's requirements](https://docs.flathub.org/docs/for-app-authors/requirements) call for demonstrated use, maintenance history, English localization, a stable release, reproducible source inputs, valid desktop metadata and minimal sandbox permissions. Check real X11 input and file transfer inside the sandbox first. A human maintainer must independently author the manifest and submission communications, handle the review and disclose AI involvement in the project as required by Flathub. The listing text above is for other directories only.

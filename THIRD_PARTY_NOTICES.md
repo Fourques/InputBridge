@@ -27,7 +27,19 @@ upstream files. The macOS build bundles Qt Base (Core, GUI, Widgets, Network and
 DBus), Qt SVG, image-format plugins, and related Qt Base plugins. It also uses
 PySide6 Essentials and Shiboken6 6.7.3 from Qt for Python. The input engine uses
 a private Qt Base build and a small set of platform plugins on Windows, macOS and Linux.
-The Linux archive contains the engine runtime. PySide6 is installed separately.
+The Linux development archive requires a separate PySide6 installation.
+The Ubuntu amd64 DEB ships the private engine runtime and a separate selection
+from the unmodified PySide6 Essentials and Shiboken6 6.7.3 Linux wheels. These
+include the UI Qt Base, SVG, image plugins, Chinese translation and ICU 73.2.
+The UI runtime is independent of the MIME-disabled engine runtime.
+For the Linux DEB, InputBridge (2026-12-21) normalized two Qt Widgets
+diagnostic source paths in the private engine build. The transformation is
+included in packaging/linux_deb.py and does not change library lookup paths. ICU copyright
+and license terms are in /usr/share/doc/inputbridge/ICU.txt. Ubuntu supplies
+the Python interpreter, python3-cryptography, OpenSSL and X11 libraries.
+The Linux source supplement and the application and engine archives are
+available together from https://github.com/Fourques/InputBridge/releases/tag/v0.2.2.
+See packaging/linux_deb.py for the exact wheel hashes and file selection.
 These modules incorporate third-party code described by their upstream
 attributions; [Qt-source-attributions.json](third_party/Qt-source-attributions.json)
 is a source inventory and not a statement that every listed option was compiled.

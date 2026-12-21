@@ -1,6 +1,6 @@
 # 许可证与对应源码复核
 
-**[v0.2.2](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2) 提供未签名 Windows x64 安装包、对应源码和构建清单。** Windows 使用独立的 QtBase 键鼠核心和 PySide6 界面。按用户安装，动态库随包存放，可在个人目录中替换兼容版本。v0.2.1 仅分发源码。 本文记录了早期 0.2.0a1 本地 Mac arm64 和 Linux x86_64/X11 工件的复核，以及后续构建方案。发布任何二进制包前，需要针对最终工件另行复核。
+**[v0.2.2](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2) 提供未签名 Windows x64 和 Ubuntu 22.04 amd64 安装包、对应源码和构建清单。Linux DEB 另附源码补充包与 SHA256SUMS-linux。** Windows 使用独立的 QtBase 键鼠核心和 PySide6 界面。按用户安装，动态库随包存放，可在个人目录中替换兼容版本。v0.2.1 仅分发源码。 本文记录了早期 0.2.0a1 本地 Mac arm64 和 Linux x86_64/X11 工件的复核，以及后续构建方案。发布任何二进制包前，需要针对最终工件另行复核。
 
 | 边界 | 已核实 | 发布判断 |
 | --- | --- | --- |

@@ -15,6 +15,7 @@ URL = 'https://fourques.github.io/InputBridge/'
 RELEASE = '0.2.2'
 SOURCE = f'{REPO}/releases/download/v{RELEASE}/InputBridge-{RELEASE}-source.tar.gz'
 WINDOWS = f'{REPO}/releases/download/v{RELEASE}/InputBridge-{RELEASE}-windows-x64.exe'
+LINUX = f'{REPO}/releases/download/v{RELEASE}/InputBridge-{RELEASE}-linux-amd64.deb'
 GUIDES = runpy.run_path(str(SITE/'guides.py'))['GUIDES']
 
 
@@ -49,7 +50,7 @@ def render(slug, zh):
     links = ''.join(guide_links)
     if slug == 'index':
         main = (SITE/'index.html').read_text(encoding='utf-8').replace('@@guides', links)
-        main = main.replace('@@source', SOURCE).replace('@@version', RELEASE).replace('@@windows', WINDOWS)
+        main = main.replace('@@source', SOURCE).replace('@@version', RELEASE).replace('@@windows', WINDOWS).replace('@@linux', LINUX)
         structured = {'@type':'SoftwareApplication','name':'InputBridge','applicationCategory':'UtilitiesApplication',
                       'operatingSystem':['Windows','macOS','Linux X11'],'softwareVersion':RELEASE,'url':canonical,
                       'downloadUrl':SOURCE,
