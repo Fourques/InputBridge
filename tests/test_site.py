@@ -1,10 +1,11 @@
 import json
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 import runpy
 import tempfile
 import unittest
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,6 +55,9 @@ class SiteTests(unittest.TestCase):
             for home in ('index.html', 'index-zh.html'):
                 data = pages[home].schema
                 self.assertEqual(data['softwareVersion'], version)
+                self.assertEqual(version, runpy.run_path(str(ROOT/'inputbridge/__init__.py'))['__version__'])
+                self.assertIn(generator['WINDOWS'], [link.geturl() for link in pages[home].links])
+                self.assertTrue(generator['WINDOWS'].endswith(f'/v{version}/InputBridge-{version}-windows-x64.exe'))
                 platforms = {'Windows', 'macOS', 'Linux X11'}
                 self.assertEqual(set(data['operatingSystem']), platforms)
                 for platform in platforms:
@@ -64,6 +68,14 @@ class SiteTests(unittest.TestCase):
             for name, page in pages.items():
                 for link in page.links:
                     if link.scheme:
+                        prefix = generator['REPO'] + '/blob/main/'
+                        if link.geturl().startswith(prefix):
+                            path = ROOT / unquote(link.geturl()[len(prefix):].split('#', 1)[0])
+                            self.assertTrue(path.is_file(), path)
+                            if link.fragment:
+                                headings = re.findall(r'^#{1,6} (.+)$', path.read_text(encoding='utf-8'), re.M)
+                                anchors = [re.sub(r'[^\w -]', '', h.lower()).replace(' ', '-') for h in headings]
+                                self.assertIn(unquote(link.fragment), anchors, path)
                         self.assertEqual(link.scheme, 'https')
                         continue
                     target = link.path or name
@@ -75,6 +87,16 @@ class SiteTests(unittest.TestCase):
             js = (dest/'demo.js').read_text(encoding='utf-8')
             for token in ['navigator.clipboard', 'fetch(', 'XMLHttpRequest', 'localStorage', 'sendBeacon', 'FileReader']:
                 self.assertNotIn(token, js)
+
+    def test_windows_desktop_package_and_docs_agree(self):
+        workflow = (ROOT/'.github/workflows/windows-native.yml').read_text(encoding='utf-8')
+        installer = (ROOT/'packaging/windows.iss').read_text(encoding='utf-8')
+        guide = (ROOT/'docs/Windows.md').read_text(encoding='utf-8')
+        artifact = 'InputBridge-windows-x64'
+        self.assertIn('name: ' + artifact, [line.strip() for line in workflow.splitlines()])
+        self.assertIn('OutputBaseFilename=InputBridge-{#AppVersion}-windows-x64', installer.splitlines())
+        self.assertIn(f'`{artifact}`', guide)
+        self.assertIn('unsigned', guide.lower())
 
     def test_snapshot_excludes_source_and_escapes_referrers(self):
         metrics = runpy.run_path(str(ROOT/'scripts/traffic.py'))

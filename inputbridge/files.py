@@ -59,6 +59,7 @@ class Offer:
     expires: float
     image: bytes = b""
     tree: dict = field(default_factory=dict)
+    child_counts: dict = field(default_factory=dict)
 
     def open_file(self, entry_id):
         if self.image:
@@ -92,7 +93,7 @@ def build_image_offer(image):
 
 def build_offer(paths, cancel=None, stream_digest=False):
     entries, sources, stamps, roots, names = [], {}, {}, [], set()
-    tree = {}
+    tree, child_counts = {}, {}
     total = 0
 
     def visit(path, relative):
@@ -114,7 +115,9 @@ def build_offer(paths, cancel=None, stream_digest=False):
         if stat.S_ISDIR(info.st_mode):
             item["kind"] = "directory"
             entries.append(item)
-            for child in sorted(path.iterdir(), key=lambda p: p.name):
+            children = sorted(path.iterdir(), key=lambda p: p.name)
+            child_counts[relative] = len(children)
+            for child in children:
                 visit(child, relative + "/" + child.name)
         elif stat.S_ISREG(info.st_mode):
             total += info.st_size
@@ -155,7 +158,7 @@ def build_offer(paths, cancel=None, stream_digest=False):
                 "entries": entries, "total_bytes": total}
     if stream_digest:
         manifest['stream_digest'] = True
-    return Offer(manifest, sources, stamps, time.monotonic() + OFFER_TTL, tree=tree)
+    return Offer(manifest, sources, stamps, time.monotonic() + OFFER_TTL, tree=tree, child_counts=child_counts)
 
 
 def validate_manifest(data, allow_stream_digest=False):
@@ -172,7 +175,8 @@ def validate_manifest(data, allow_stream_digest=False):
         raise TransferError("没有有效的顶层文件")
     if any(not isinstance(r, str) or len(valid_path(r)) != 1 for r in roots):
         raise TransferError("顶层文件不合法")
-    if len(set(roots)) != len(roots):
+    root_set = set(roots)
+    if len(root_set) != len(roots):
         raise TransferError("顶层文件重复")
     names, ids, known, total = set(), set(), {}, 0
     for entry in entries:
@@ -186,7 +190,7 @@ def validate_manifest(data, allow_stream_digest=False):
             raise TransferError("文件清单包含重复或无效对象")
         ids.add(ident)
         names.add(key)
-        if parts[0] not in roots:
+        if parts[0] not in root_set:
             raise TransferError("文件不属于本次复制范围")
         if len(parts) > 1 and known.get("/".join(parts[:-1])) != "directory":
             raise TransferError("缺少目录或目录层次不合法")

@@ -16,6 +16,7 @@
       file.disabled = busy || both;
       file.classList.toggle('selected', armed && i === side);
       targets[i].hidden = !file.hidden;
+      targets[i].disabled = busy || !(armed || copied);
       screens[i].classList.toggle('copied', copied && i !== side);
       screens[i].classList.remove('over');
     });
@@ -76,6 +77,7 @@
   function transfer(keep) {
     if (both) return;
     desk.classList.remove('tracking');
+    const restoreFocus = region.contains(document.activeElement) || document.activeElement === $('#play');
     busy = true;
     armed = copied = false;
     paint(t('Receiving Dawn.png…','正在接收 Dawn.png…'));
@@ -92,11 +94,14 @@
       side = 1 - side;
       paint(keep ? t('Copied. Both screens have a copy.', '已复制，两边都保留。') :
         t('Moved to ' + (side ? 'Linux' : 'Mac') + '. Try dragging it back.', '已移到 ' + (side ? 'Linux' : 'Mac') + '，可拖回。'));
+      if (restoreFocus && (document.activeElement === document.body || document.activeElement === $('#play'))) {
+        (keep ? $('#reset') : files[side]).focus({preventScroll:true});
+      }
     });
   }
   function action(destination = false) {
     if (busy || drag) return;
-    if (both) return;
+    if (both || (destination && !armed && !copied)) return;
     if (destination && (copied || armed)) transfer(copied);
     else if (!copied) {
       armed = true;
@@ -154,7 +159,7 @@
   window.addEventListener('blur', () => { if (drag) cancel(); });
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape') cancel();
-    if (!region.contains(document.activeElement) || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    if (!window.getSelection().isCollapsed || !region.contains(document.activeElement) || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
     const key = e.key.toLowerCase();
     if (key !== 'v' && key !== 'c') return;
     e.preventDefault();

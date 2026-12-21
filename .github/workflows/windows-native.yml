@@ -1,4 +1,4 @@
-name: Windows native developer build
+name: Windows x64 desktop
 on: workflow_dispatch
 permissions:
   contents: read
@@ -81,12 +81,15 @@ jobs:
         run: |
           python -m pip install -r requirements.lock.txt pyinstaller==6.16.0
           if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          python -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { throw 'Unit tests failed' }
           python scripts/smoke_two_nodes.py
           if ($LASTEXITCODE -ne 0) { throw 'Transfer test failed' }
           ./packaging/check_windows.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: InputBridge-windows-x64-experimental
+          name: InputBridge-windows-x64
           path: ${{ runner.temp }}/win-package/results/
           if-no-files-found: error
           retention-days: 14

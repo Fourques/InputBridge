@@ -28,6 +28,13 @@ class ClipboardTests(unittest.TestCase):
         self.clipboard.dataChanged.disconnect(self.adapter.inspect)
         self.clipboard.clear()
 
+    def test_disabled_sharing_does_not_read_clipboard_payload(self):
+        from unittest.mock import patch
+        self.adapter.accept_content = lambda: False
+        with patch.object(self.adapter, 'content', side_effect=AssertionError("unexpected decode")):
+            self.adapter.inspect()
+        self.assertFalse(self.events)
+
     def test_native_file_urls_and_linux_copy_mime_without_echo(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "测试 空格.txt"

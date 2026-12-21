@@ -284,6 +284,15 @@ void Server::noSwitch''')
             '  if (event && CGEventGetIntegerValueField(event, kCGEventSourceUserData) == 0x49425247) return event;')
     # Separate physical wheels before the remote protocol drops the source.
     platform = 'src/lib/platform/'
+    # Both client and server clipboard sends pass through this function.
+    # Never emit even the first chunk of a one-time pairing invitation.
+    add('src/lib/deskflow/InviteGuard.h', (HERE / 'InviteGuard.h').read_text())
+    chunker = 'src/lib/deskflow/StreamChunker.cpp'
+    replace(chunker, '#include "deskflow/StreamChunker.h"',
+            '#include "deskflow/StreamChunker.h"\n#include "deskflow/InviteGuard.h"')
+    replace(chunker, '  // send first message (data size)',
+            '  if (inputbridge::containsInvite(data)) return;\n  // send first message (data size)')
+
     # Give the application exclusive ownership of file/image clipboard formats.
     # The keyboard core continues forwarding text and HTML separately.
     replace('src/lib/deskflow/IClipboard.h', 'static bool copy(IClipboard *dst, const IClipboard *src, Time);',

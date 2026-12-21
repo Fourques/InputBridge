@@ -406,21 +406,28 @@ def rename_exclusive(source, target):
         raise OSError(code, os.strerror(code), str(target))
 
 
-def snapshot_matches(path, relative, tree):
+def snapshot_matches(path, relative, offer):
     info = path.lstat()
-    item = tree.get(relative)
+    item = offer.tree.get(relative)
     mode = stat.S_IFMT(info.st_mode)
     if not item or item[1:] != (mode, stamp(info)):
         return False
-    return mode != stat.S_IFDIR or all(snapshot_matches(child, f'{relative}/{child.name}', tree)
-                                       for child in path.iterdir())
+    if mode != stat.S_IFDIR:
+        return True
+    # A matching parent timestamp cannot prove that no child disappeared.
+    count = 0
+    for child in path.iterdir():
+        if not snapshot_matches(child, f'{relative}/{child.name}', offer):
+            return False
+        count += 1
+    return count == offer.child_counts.get(relative)
 
 
 def retire_move_sources(offer):
     from PySide6.QtCore import QFile
 
     roots = [Path(offer.tree[name][0]) for name in offer.manifest['roots']]
-    if any(not snapshot_matches(path, path.name, offer.tree) for path in roots):
+    if any(not snapshot_matches(path, path.name, offer) for path in roots):
         raise TransferError('拖动期间源文件发生变化，已保留')
     staged = []
     try:
@@ -429,7 +436,7 @@ def retire_move_sources(offer):
             target = folder / source.name
             staged.append((source, target))
             rename_exclusive(source, target)
-            if not snapshot_matches(target, source.name, offer.tree):
+            if not snapshot_matches(target, source.name, offer):
                 raise TransferError('拖动期间源文件发生变化，已保留')
         for source, target in staged:
             if not QFile(str(target)).moveToTrash():

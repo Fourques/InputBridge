@@ -348,7 +348,10 @@ class Window(QMainWindow):
         self.service = service
         self.drop_progress = DropProgress()
         self.engine = InputEngine(service, self)
-        self.clipboard = FileClipboard(QApplication.clipboard(), self) if clipboard_enabled else None
+        self.clipboard = FileClipboard(
+            QApplication.clipboard(), self,
+            accept_content=lambda: bool(service.peers) and not service.paused,
+        ) if clipboard_enabled else None
         if self.clipboard:
             self.clipboard.changed.connect(service.clipboard_changed)
         self.setWindowTitle("InputBridge")
@@ -732,8 +735,7 @@ class Window(QMainWindow):
         self.activateWindow()
 
     def cancel_transfer(self):
-        self.service.receive_cancel.set()
-        self.service.build_cancel.set()
+        self.service.cancel_clipboard_transfer()
 
     def hide_completed_transfer(self):
         if not self.drag_busy() and self.cancel.isHidden():
@@ -808,6 +810,8 @@ class Window(QMainWindow):
 
     def apply_event(self, event):
         kind = event["kind"]
+        if "revision" in event and event["revision"] != self.service.revision:
+            return
         if "generation" in event and event["generation"] != self.service.receive_generation:
             return
         if kind == "peers":

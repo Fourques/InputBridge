@@ -1,9 +1,8 @@
 # Third-party notices
 
 InputBridge application code is GPL-3.0-or-later; see [LICENSE](LICENSE).
-The following components keep their own notices and license terms. The current
-packages are local development artifacts; this notice does not clear public
-binary redistribution.
+The following components keep their own notices and license terms. Windows release assets include the source archive, modified and original
+engine sources, corresponding Qt sources, and checksums.
 
 ## Deskflow input engine
 
@@ -27,7 +26,7 @@ Qt 6.7.3, Copyright The Qt Company Ltd. and the contributors identified in the
 upstream files. The macOS build bundles Qt Base (Core, GUI, Widgets, Network and
 DBus), Qt SVG, image-format plugins, and related Qt Base plugins. It also uses
 PySide6 Essentials and Shiboken6 6.7.3 from Qt for Python. The input engine uses
-a private Qt Base build and a small set of platform plugins on macOS and Linux.
+a private Qt Base build and a small set of platform plugins on Windows, macOS and Linux.
 The Linux archive contains the engine runtime. PySide6 is installed separately.
 These modules incorporate third-party code described by their upstream
 attributions; [Qt-source-attributions.json](third_party/Qt-source-attributions.json)
@@ -78,9 +77,18 @@ public binary release. This audit does not assume that an externally installed
 or system library is a redistribution exception for every target.
 See [license review](docs/Licensing.md) and the [release checklist](docs/Release.md).
 
+### Windows desktop
+
+The Windows package includes a separate input engine linked to a private Qt Base
+6.7.3 runtime (embedded MIME database disabled) and OpenSSL from the pinned
+vcpkg checkout. The user interface uses CPython 3.11 and PySide6. Licenses
+are installed under `_internal/licenses`. The update does not include the
+macOS-only Swift helper. See the [release files](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2)
+for source archives, build information and the installed-file inventory.
+
 ### Windows font fallback
 
-The Windows QA installer includes an unmodified copy of [Noto Sans CJK SC Regular](https://github.com/notofonts/noto-cjk/tree/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans)
+The Windows installer includes an unmodified copy of [Noto Sans CJK SC Regular](https://github.com/notofonts/noto-cjk/tree/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans)
 and its [SIL Open Font License 1.1](https://github.com/notofonts/noto-cjk/blob/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/LICENSE)
 under `_internal/fonts`. The packaging script checks both file hashes.
 The font is loaded in the application process only when needed for Chinese.

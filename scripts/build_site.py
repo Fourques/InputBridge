@@ -11,6 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
 REPO = 'https://github.com/Fourques/InputBridge'
 URL = 'https://fourques.github.io/InputBridge/'
+# Pin public links to a published source archive, independently of development builds.
+RELEASE = '0.2.2'
+SOURCE = f'{REPO}/releases/download/v{RELEASE}/InputBridge-{RELEASE}-source.tar.gz'
+WINDOWS = f'{REPO}/releases/download/v{RELEASE}/InputBridge-{RELEASE}-windows-x64.exe'
 GUIDES = runpy.run_path(str(SITE/'guides.py'))['GUIDES']
 
 
@@ -25,9 +29,9 @@ def render(slug, zh):
     url = lambda key,cn: URL + (page(key,cn) if cn or key!='index' else '')
     canonical = url(slug,zh)
     switch = page(slug,not zh)
-    title = pick('Share a keyboard and mouse across Windows, macOS and Linux','Windows、macOS 和 Linux 跨电脑共享键鼠与文件')
-    intro = pick('Open-source software KVM for Windows, macOS and Linux X11. Share a clipboard, paste screenshots and transfer folders directly over your LAN. Try the demo.',
-                 '开源局域网键鼠共享工具。一套键鼠操作 Windows、macOS 和 Linux X11，跨电脑复制文字、截图和文件夹，无需账号。在线体验 Finder 和 Nautilus 之间的跨屏拖放。')
+    title = pick('Share a keyboard, mouse and files across computers', '一套键鼠，多台电脑 · 跨屏拖放与复制粘贴')
+    intro = pick('Open-source software KVM for Windows, macOS and Linux X11. Share a keyboard and mouse, paste screenshots and drag folders between Finder and Nautilus.',
+                 '开源局域网键鼠共享工具。Windows、macOS 和 Linux X11 共用一套键鼠，跨屏粘贴截图和文件。支持 Finder 与 Nautilus 双向拖放，无需账号。')
     labels = {
         'keyboard-mouse': ('Keyboard and mouse', '共享键鼠'),
         'finder-nautilus': ('Finder and Nautilus', '文件跨屏拖放'),
@@ -39,9 +43,10 @@ def render(slug, zh):
     links += f'''<a href="{REPO}/issues">[[Help and feedback|问题反馈]]</a>'''
     if slug == 'index':
         main = (SITE/'index.html').read_text(encoding='utf-8').replace('@@guides', links)
+        main = main.replace('@@source', SOURCE).replace('@@version', RELEASE).replace('@@windows', WINDOWS)
         structured = {'@type':'SoftwareApplication','name':'InputBridge','applicationCategory':'UtilitiesApplication',
-                      'operatingSystem':['Windows','macOS','Linux X11'],'softwareVersion':'0.2.1','url':canonical,
-                      'downloadUrl':REPO+'/releases/download/v0.2.1/InputBridge-0.2.1-source.tar.gz',
+                      'operatingSystem':['Windows','macOS','Linux X11'],'softwareVersion':RELEASE,'url':canonical,
+                      'downloadUrl':SOURCE,
                       'inLanguage':['en','zh-Hans'],'license':REPO+'/blob/main/LICENSE','description':intro,'offers':{'@type':'Offer','price':0,'priceCurrency':'USD'}}
     else:
         header,des,*rows = GUIDES[slug]
@@ -76,7 +81,7 @@ def render(slug, zh):
 <a class="logo" href="{home}"><img alt="" src="mark.png">InputBridge</a>
 <div><a href="{home}#features">[[Features|功能]]</a><a href="{home}#guides">[[Guides|指南]]</a><a href="{REPO}">GitHub</a><a class="lang" href="{switch}" lang="{pick('zh-Hans','en')}">[[中文|EN]]</a></div></nav>
 {main}
-<footer><span>InputBridge · GPL-3.0-or-later</span><a href="{REPO}/releases/tag/v0.2.1">[[Release notes|发行说明]]</a>
+<footer><span>InputBridge · GPL-3.0-or-later</span><a href="{REPO}/releases/tag/v{RELEASE}">[[Release notes|发行说明]]</a>
 <a href="{REPO}">GitHub ↗</a></footer>
 </body></html>'''
     return re.sub(r'\[\[([^|]+)\|([^\]]+)\]\]',lambda m:m[1+zh],html.replace('@@repo',REPO))

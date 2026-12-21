@@ -281,6 +281,18 @@ class DragTests(unittest.TestCase):
             self.assertEqual(changed.read_bytes(), b'subsequent edit')
             self.assertEqual(list(self.root.glob('.inputbridge-move-*')), [])
 
+    def test_missing_child_retains_folder_even_when_directory_stamp_matches(self):
+        offer = build_offer([self.folder])
+        (self.folder / "空文件").unlink()
+        # Simulate a filesystem whose directory metadata doesn't reflect the deletion.
+        current = build_offer([self.folder])
+        offer.tree[self.folder.name] = current.tree[self.folder.name]
+        with patch("PySide6.QtCore.QFile") as trash:
+            with self.assertRaisesRegex(TransferError, "源文件发生变化"):
+                retire_move_sources(offer)
+            trash.assert_not_called()
+        self.assertTrue((self.folder / "data.bin").exists())
+
     def test_returned_handoff_cannot_be_used_to_move_source(self):
         ident, manifest = self.offer()
         self.a.drags.handed_off(ident, self.b.device_id)

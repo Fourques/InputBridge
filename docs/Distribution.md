@@ -1,22 +1,24 @@
 # InputBridge · Distribution and directory kit
 
-[Source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.1) · [Setup](Quickstart.md) · [中文安装](Installation.md) · [Release checks](Release.md)
+[Source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2) · [Setup](Quickstart.md) · [中文安装](Installation.md) · [Release checks](Release.md)
 
-**Release covered here — v0.2.1, source only.** Check the version linked from each listing before updating its claims.
+**Release covered here — v0.2.2, Windows x64 installer (unsigned) and source.** Check the version linked from each listing before updating its claims.
 
 ## Listing copy
 
 **GitHub About**
 
-> Open-source software KVM for Windows, macOS and Linux. Share one keyboard and mouse, copy screenshots and folders over your LAN, and drag files between Finder and Nautilus.
+> Open-source software KVM for Windows, macOS and Linux X11. Share a keyboard and mouse, paste screenshots over your LAN and drag folders between Finder and Nautilus.
 
 **English**
 
-> Move the pointer past the screen edge and your keyboard follows. Paste a screenshot into an editor on another computer, copy an entire project folder, or drag a file between Finder and Nautilus. InputBridge connects Windows x64, Apple Silicon Macs and Linux X11 desktops directly over a local network. No account or cloud storage required. The desktop build includes the input core. The Python app can share files and images on its own.
+> Copy a screenshot on your Mac. Paste it into an editor on Linux. Drag the finished folder back. InputBridge lets you use one keyboard and mouse across Windows, macOS and Linux X11. Files travel directly over your local network, without a cloud account. Native drag and drop works between Finder and Nautilus.
 
 **简体中文**
 
-> 一套键鼠，操作 Windows、macOS 和 Linux。鼠标移过屏幕边缘，键盘跟着切换。在一台电脑上截图，直接粘贴到另一台的图片编辑器；复制整个项目文件夹，或在 Finder 和 Nautilus 之间双向拖放。文件在局域网内直传，无需账号或网盘。桌面版内置键鼠核心，只传文件和图片也可以直接运行 Python 版。
+> 在 Mac 上复制截图，到 Linux 上粘贴。处理完，再把整个文件夹拖回来。InputBridge 让 Windows、macOS 和 Linux X11 共用一套键鼠，鼠标移过去，键盘就跟过去。文件在局域网内直传，无需账号。支持 Finder 与 Nautilus 双向拖放。
+
+**Demo** · [Try it in your browser](https://fourques.github.io/InputBridge/#try) · [在线体验跨屏拖放](https://fourques.github.io/InputBridge/index-zh.html#try)
 
 | Field | Value |
 | --- | --- |

@@ -103,6 +103,7 @@ class Handler(BaseHTTPRequestHandler):
         with self.server.service.lock:
             peer = self.server.service.peers.get(ident)
             if peer and hmac.compare_digest(supplied, "Bearer " + peer["incoming_token"]):
+                self.session_peer = peer
                 return ident
         raise TransferError("设备尚未配对或配对已被移除")
 
@@ -172,13 +173,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/v1/offer":
             with service.lock:
-                offer = service.offer
-                ready = (not service.paused and offer is not None and
-                         time.monotonic() < offer.expires)
-                manifest = offer.manifest if ready else None
-            self.reply(200, {"device": service.public_device(), "offer": manifest,
-                             "platform": {"darwin": "macOS", "win32": "Windows", "linux": "Linux"}.get(sys.platform),
-                             "paused": service.paused, 'drag_stream_digest': True})
+                offer = service.clipboard_offer_for(peer_id, self.session_peer)
+                if offer and time.monotonic() >= offer.expires:
+                    offer = None
+                payload = service.offer_payload(offer)
+            self.reply(200, payload)
             return
         parts = self.path.split("/")
         drag_request = len(parts) == 6 and parts[1:4] == ['v2', 'drag', 'file']
@@ -187,7 +186,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         with service.lock:
             offer_id, file_id = (parts[4], parts[5]) if drag_request else (parts[3], parts[4])
-            offer = service.drags.source_offer(offer_id, peer_id) if drag_request else service.offer
+            offer = service.drags.source_offer(offer_id, peer_id) if drag_request else service.clipboard_offer_for(peer_id, self.session_peer)
             valid = not service.paused and offer is not None and offer.manifest["id"] == offer_id
         if not valid:
             self.reply(409, {"error": "复制事件已更改，请重新复制"})
@@ -208,7 +207,7 @@ class Handler(BaseHTTPRequestHandler):
             remaining = size
             while remaining:
                 with service.lock:
-                    current = service.drags.source_offer(offer_id, peer_id) if drag_request else service.offer
+                    current = service.drags.source_offer(offer_id, peer_id) if drag_request else service.clipboard_offer_for(peer_id, self.session_peer)
                     if service.paused or peer_id not in service.peers or current is not offer:
                         return
                 # Small paced writes avoid filling the LAN queue with 256 KiB bursts.
@@ -218,7 +217,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not service.send_budget.wait(len(data), service.closed):
                     return
                 with service.lock:
-                    current = service.drags.source_offer(offer_id, peer_id) if drag_request else service.offer
+                    current = service.drags.source_offer(offer_id, peer_id) if drag_request else service.clipboard_offer_for(peer_id, self.session_peer)
                     if service.paused or peer_id not in service.peers or current is not offer:
                         return
                 self.wfile.write(data)
@@ -256,6 +255,7 @@ class Service:
             self.paused = False
         self.endpoint = None
         self.offer = None
+        self.offer_peers = {}
         self.revision = 0
         self.receive_generation = 0
         self.events = queue.Queue()
@@ -315,6 +315,25 @@ class Service:
         return {"id": self.device_id, "name": self.name,
                 "fingerprint": self.fingerprint, "endpoint": self.endpoint}
 
+    def offer_payload(self, offer):
+        return {"device": self.public_device(), "offer": offer.manifest if offer else None,
+                "platform": {"darwin": "macOS", "win32": "Windows", "linux": "Linux"}.get(sys.platform),
+                "paused": self.paused, "drag_stream_digest": True}
+
+    def clipboard_offer_for(self, ident, session):
+        # Called under lock. Pairing creates a new peer object, even for the same ID.
+        if (self.paused or self.peers.get(ident) is not session or
+                self.offer_peers.get(ident) is not session):
+            return None
+        return self.offer
+
+    def invalidate_session(self, ident):
+        self.drags.revoke(ident)
+        self.offer_peers.pop(ident, None)
+        if ident in self.peers:
+            self.receive_cancel.set()
+            self.receive_generation += 1
+
     def create_invite(self):
         with self.lock:
             self.invite = secrets.token_hex(32)
@@ -338,15 +357,14 @@ class Service:
                 raise TransferError("最多连接 8 台电脑")
             outgoing = secrets.token_hex(32)
             peer = {**device, "incoming_token": outgoing, "outgoing_token": incoming}
+            self.invalidate_session(device["id"])
             self.peers[device["id"]] = peer
             self.invite = None
             self.seen[device["id"]] = baseline
             self.save()
         self.emit("peers")
-        with self.lock:
-            baseline = self.offer.manifest["id"] if self.offer else None
         return {"device": self.public_device(), "incoming_token": outgoing,
-                "baseline_offer": baseline}
+                "baseline_offer": None}
 
     def pair(self, invite):
         import re
@@ -358,11 +376,9 @@ class Service:
             if device["id"] not in self.peers and len(self.peers) >= 8:
                 raise TransferError("最多连接 8 台电脑")
         incoming = secrets.token_hex(32)
-        with self.lock:
-            baseline = self.offer.manifest["id"] if self.offer else None
         reply = request_json(device, "/v1/pair", {"device": self.public_device(),
                              "secret": data["secret"], "incoming_token": incoming,
-                             "baseline_offer": baseline})
+                             "baseline_offer": None})
         remote = validate_device(reply["device"])
         if (remote["id"] != device["id"] or remote["fingerprint"] != device["fingerprint"] or
                 not re.fullmatch(r"[0-9a-f]{64}", str(reply.get("incoming_token", "")))):
@@ -373,6 +389,7 @@ class Service:
         with self.lock:
             if device["id"] not in self.peers and len(self.peers) >= 8:
                 raise TransferError("最多连接 8 台电脑")
+            self.invalidate_session(device["id"])
             self.peers[device["id"]] = {**device, "incoming_token": incoming,
                                        "outgoing_token": reply["incoming_token"]}
             self.seen[device["id"]] = baseline
@@ -382,7 +399,7 @@ class Service:
 
     def remove_peer(self, ident):
         with self.lock:
-            self.drags.revoke(ident)
+            self.invalidate_session(ident)
             self.peers.pop(ident, None)
             self.online.pop(ident, None)
             self.remote_paused.pop(ident, None)
@@ -480,9 +497,21 @@ class Service:
             self.build_cancel.set()
             self.receive_cancel.set()
             self.offer = None
+            self.offer_peers.clear()
             self.revision += 1
             self.save()
         self.emit("paused", paused=self.paused)
+
+    def cancel_clipboard_transfer(self):
+        # A completed worker may already have queued a ready event for the UI.
+        with self.lock:
+            self.build_cancel.set()
+            self.receive_cancel.set()
+            self.receive_generation += 1
+            self.revision += 1
+            self.offer = None
+            self.offer_peers.clear()
+            self.emit("cancelled", revision=self.revision, generation=self.receive_generation)
 
     def clipboard_changed(self, content=None):
         with self.lock:
@@ -492,24 +521,29 @@ class Service:
             self.build_cancel.set()
             self.receive_cancel.set()
             self.build_cancel = cancel = threading.Event()
-        if not content or self.paused or not self.peers:
-            return None
+            # Freeze the audience before hashing, not when the worker finishes.
+            self.offer_peers = dict(self.peers) if content and not self.paused else {}
+            if not self.offer_peers:
+                return None
         return self.work_pool.submit(self.prepare, content if isinstance(content, bytes) else list(content),
                                      revision, cancel)
 
     def prepare(self, content, revision, cancel):
-        self.emit("preparing")
+        self.emit("preparing", revision=revision)
         try:
             offer = build_image_offer(content) if isinstance(content, bytes) else build_offer(content, cancel)
+            if len(json.dumps(self.offer_payload(offer)).encode()) > MAX_JSON:
+                raise TransferError("文件清单过大，请分批发送")
             with self.lock:
-                if revision != self.revision or self.paused:
+                if revision != self.revision or self.paused or cancel.is_set() or not self.offer_peers:
                     return
                 self.offer = offer
-            self.emit("offered", count=len(offer.manifest["roots"]), total=offer.manifest["total_bytes"])
+            self.emit("offered", revision=revision, count=len(offer.manifest["roots"]), total=offer.manifest["total_bytes"])
         except Cancelled:
             pass
         except (TransferError, OSError) as error:
-            self.emit("error", message=str(error))
+            if not cancel.is_set():
+                self.emit("error", revision=revision, message=str(error))
 
     def poll_loop(self):
         pending, retry_at, failures = {}, {}, {}
@@ -542,6 +576,7 @@ class Service:
             if ident not in self.peers:
                 return False
             peer = dict(self.peers[ident])
+            revision, was_paused = self.revision, self.paused
         try:
             reply = request_json(peer, "/v1/offer", token=peer["outgoing_token"],
                                  local_id=self.device_id, timeout=4)
@@ -570,12 +605,12 @@ class Service:
                     self.drag_stream_peers.add(ident)
                 else:
                     self.drag_stream_peers.discard(ident)
-                receive = (manifest is not None and previous != offer_id and
-                           previous != "first-poll" and not self.paused)
+                # Consume stale offers without allowing a slow poll to replace a newer copy.
+                if (manifest is not None and previous != offer_id and previous != "first-poll"
+                        and revision == self.revision and not (was_paused or self.paused or paused)):
+                    self.schedule_receive(ident, manifest)
             if changed:
                 self.emit("peers")
-            if receive:
-                self.schedule_receive(ident, manifest)
             return True
         except (TransferError, OSError, HTTPException, ValueError, KeyError, TypeError):
             with self.lock:
@@ -599,14 +634,14 @@ class Service:
         return self.work_pool.submit(self.receive, peer, manifest, revision, cancel, generation)
 
     def receive(self, peer, manifest, revision, cancel, generation):
-        self.emit("receiving", peer=peer["name"], total=manifest["total_bytes"], generation=generation)
+        self.emit("receiving", revision=revision, peer=peer["name"], total=manifest["total_bytes"], generation=generation)
         last_progress = [0.0]
 
         def progress(done, total):
             now = time.monotonic()
             if now - last_progress[0] > 0.15 or done == total:
                 last_progress[0] = now
-                self.emit("progress", done=done, total=total, generation=generation)
+                self.emit("progress", revision=revision, done=done, total=total, generation=generation)
 
         @contextmanager
         def fetch(entry):
@@ -626,7 +661,7 @@ class Service:
             paths = receive_offer(manifest, fetch, self.profile / "cache", cancel, progress)
             self.cache.record(paths)
             with self.lock:
-                if (self.paused or revision != self.revision or peer["id"] not in self.peers or
+                if (self.paused or revision != self.revision or self.peers.get(peer["id"]) != peer or
                         generation != self.receive_generation or cancel.is_set()):
                     return
             self.emit("ready", paths=[str(p) for p in paths], revision=revision,
@@ -635,7 +670,7 @@ class Service:
         except Cancelled:
             self.emit("cancelled", generation=generation)
         except (TransferError, OSError, HTTPException, ValueError) as error:
-            self.emit("error", message=str(error), generation=generation)
+            self.emit("error", revision=revision, message=str(error), generation=generation)
 
     def stop(self):
         with self.lock:

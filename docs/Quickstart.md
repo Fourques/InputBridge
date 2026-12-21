@@ -1,14 +1,14 @@
 # InputBridge setup
 
-[English overview](../README.md) · [中文安装指南](Installation.md) · [Source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.1)
+[English overview](../README.md) · [中文安装指南](Installation.md) · [Source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2)
 
 - **Files and images only:** use [Homebrew on Apple Silicon](#homebrew-on-apple-silicon) or [Python on macOS and Linux](#1-preview-the-workspace).
-- **Windows x64:** follow [Windows setup](Windows.md) for the desktop app or the PowerShell file-sharing commands.
+- **Windows x64** · Follow [Windows setup](Windows.md) for the desktop app or the PowerShell file-sharing commands.
 - **macOS and Linux X11:** [build the desktop app](#3-build-for-keyboard-mouse-and-drag-and-drop) for keyboard, mouse, text and native file drag and drop.
 
 InputBridge follows the system language. Run with `--language en` or `--language zh` to override it.
 
-For the source release, choose **InputBridge-0.2.1-source.tar.gz**. It contains the desktop app, tests, native integration sources and build scripts. The two Deskflow archives are not installers. For the Windows desktop build, use the [current branch](Windows.md) instead.
+For the source release, choose **InputBridge-0.2.2-source.tar.gz**. It contains the desktop app, tests, native integration sources and build scripts. The two Deskflow archives are not installers. Windows users can [install the desktop app](Windows.md) directly. The installer is unsigned.
 
 ## Homebrew on Apple Silicon
 
@@ -76,7 +76,7 @@ Quit the source app before opening `local/mac/dist/InputBridge.app`. Grant Acces
 ```sh
 .venv/bin/python packaging/build.py linux --deskflow-checkout deskflow-src \
   --qt-prefix "$QT_SDK_PREFIX" --out local/linux
-cd local/linux/InputBridge-0.2.1-linux-x86_64
+cd local/linux/InputBridge-0.2.2-linux-x86_64
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock.txt
 ./packaging/start-linux.sh

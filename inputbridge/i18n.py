@@ -222,6 +222,7 @@ EN = {
     '没有选中文件': 'No files selected',
     '不支持的文件清单': 'Unsupported manifest',
     '不支持的拖放校验方式': 'Unsupported verification method',
+    '文件清单过大，请分批发送': 'File list too large. Send in smaller batches.',
     '文件清单超出限制': 'Manifest too large',
     '没有有效的顶层文件': 'No valid top-level files',
     '顶层文件不合法': 'Invalid root',

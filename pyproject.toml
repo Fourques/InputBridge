@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "inputbridge-desktop"
 dynamic = ["version"]
-description = "Share a keyboard, mouse, clipboard and files across Windows, macOS and Linux X11 over your local network"
+description = "Share files and images over a LAN. Desktop builds add keyboard and mouse sharing for Windows, macOS and Linux X11."
 readme = "README.md"
 keywords = ["software-kvm", "keyboard-sharing", "mouse-sharing", "clipboard", "drag-and-drop"]
 requires-python = ">=3.9"

@@ -110,6 +110,8 @@ def request_json(device, path, data=None, token=None, local_id=None, timeout=12)
         headers.update(Authorization="Bearer " + token, **{"X-InputBridge-Device": local_id})
     body = None if data is None else json.dumps(data).encode()
     if body is not None:
+        if len(body) > MAX_JSON:
+            raise TransferError("文件清单过大，请分批发送")
         headers["Content-Type"] = "application/json"
     try:
         connection.request("GET" if data is None else "POST", path, body, headers)

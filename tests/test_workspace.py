@@ -37,6 +37,20 @@ class WorkspaceTests(unittest.TestCase):
         self.workspace = self.window.workspace
         self.map = self.workspace.canvas
 
+    def test_cancel_supersedes_pending_progress_and_ready_events(self):
+        revision = self.service.revision
+        generation = self.service.receive_generation
+        self.window.apply_event(dict(kind="preparing", revision=revision))
+        self.window.cancel_transfer()
+        self.window.drain_events()
+        self.assertTrue(self.window.cancel.isHidden())
+        title = self.window.transfer_title.text()
+        self.window.apply_event(dict(kind="preparing", revision=revision))
+        self.window.apply_event(dict(kind="ready", revision=revision, generation=generation,
+                                     paths=["stale.txt"]))
+        self.assertEqual(title, self.window.transfer_title.text())
+        self.assertTrue(self.window.cancel.isHidden())
+
     def test_mouse_keyboard_and_cancel_share_one_draft(self):
         self.workspace.toggle_arrangement()
         tile = self.map.tiles[self.right]

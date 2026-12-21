@@ -1,10 +1,10 @@
 # 安装与配对
 
-[中文首页](../README.zh-CN.md) · [English guide](Quickstart.md) · [v0.2.1 源码](https://github.com/Fourques/InputBridge/releases/tag/v0.2.1)
+[中文首页](../README.zh-CN.md) · [English guide](Quickstart.md) · [v0.2.2 源码](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2)
 
 - **只传文件和图片**：使用下方的 Homebrew 文件版或 [Python 版](#先试文件和图片)。
 - **共用键鼠、跨屏拖放**：直接在 Mac 和 Linux X11 上[构建桌面版](Packaging.md)，再按下方系统说明启动并[配对](#首次连接)。
-- **Windows x64**：参见 [Windows 桌面版与 PowerShell 文件共享](Windows.md)。
+- **Windows x64** 可直接安装未签名的桌面版。参见 [Windows 桌面版与 PowerShell 文件共享](Windows.md)。
 
 应用默认跟随系统语言，支持 `--language zh` 和 `--language en`。
 
@@ -22,7 +22,7 @@ inputbridge
 
 ## 先试文件和图片
 
-在两台电脑的图形桌面上解压 v0.2.1 的 InputBridge 源码包，进入各自的源码根目录。推荐 Python 3.11。下面的命令适用于 macOS 和 Linux X11。
+在两台电脑的图形桌面上解压 v0.2.2 的 InputBridge 源码包，进入各自的源码根目录。推荐 Python 3.11。下面的命令适用于 macOS 和 Linux X11。
 
 ```sh
 python3 -m venv .venv
@@ -48,7 +48,7 @@ python3 -m venv .venv
 下列步骤适用于构建得到的开发 `-linux-…-local.tar.gz`，不是通用安装包。解压到个人目录（密钥和缓存不应在多人可读目录），在已登录的 **X11** 图形桌面内执行：
 
 ```sh
-cd InputBridge-0.2.1-linux-x86_64
+cd InputBridge-0.2.2-linux-x86_64
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock.txt
 ./packaging/start-linux.sh

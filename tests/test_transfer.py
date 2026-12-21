@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from inputbridge.files import (Cancelled, TransferError, build_offer, receive_offer,
                                validate_manifest)
-from inputbridge.security import decode_invite, encode_invite, request_json
+from inputbridge.security import PinnedConnection, decode_invite, encode_invite, request_json
 from inputbridge.service import SendBudget, Server, Service
 
 
@@ -209,6 +209,70 @@ class NetworkTests(unittest.TestCase):
         self.a.clipboard_changed([source]).result(timeout=10)
         self.assertTrue(self.b.poll_peer(self.a.device_id))
         self.assertEqual(Path(self.wait_ready(self.b)["paths"][0]).read_bytes(), source.read_bytes())
+
+    def test_pairing_does_not_expose_previous_copy_to_new_or_replaced_session(self):
+        self.pair()
+        source = self.root / "before.txt"
+        source.write_text("before")
+        self.a.clipboard_changed([source]).result(timeout=10)
+
+        def visible(receiver):
+            sender = receiver.peers[self.a.device_id]
+            return request_json(sender, "/v1/offer", token=sender["outgoing_token"],
+                                local_id=receiver.device_id)["offer"]
+
+        c = Service(self.root / "c", "C")
+        c.start("127.0.0.1", 0, "127.0.0.1", polling=False)
+        try:
+            c.pair(self.a.create_invite())
+            self.assertIsNone(visible(c))
+            # Knowing both IDs must not allow a new peer to bypass the listing.
+            manifest = self.a.offer.manifest
+            peer = c.peers[self.a.device_id]
+            connection = PinnedConnection(peer, timeout=5)
+            try:
+                url = "/v1/file/{}/{}".format(manifest["id"], manifest["entries"][0]["id"])
+                connection.request("GET", url, headers={
+                    "Authorization": "Bearer " + peer["outgoing_token"],
+                    "X-InputBridge-Device": c.device_id})
+                self.assertEqual(connection.getresponse().status, 409)
+            finally:
+                connection.close()
+            self.assertEqual(visible(self.b)["id"], self.a.offer.manifest["id"])
+            self.pair()
+            self.assertIsNone(visible(self.b))
+            self.a.clipboard_changed([source]).result(timeout=10)
+            for receiver in (self.b, c):
+                self.assertTrue(receiver.poll_peer(self.a.device_id))
+                self.assertEqual(Path(self.wait_ready(receiver)["paths"][0]).read_text(), "before")
+        finally:
+            c.stop()
+
+    def test_poll_started_before_local_copy_cannot_take_over_new_clipboard(self):
+        self.pair()
+        source = self.root / "before.txt"
+        source.write_text("older")
+        self.a.clipboard_changed([source]).result(timeout=10)
+
+        def reply_after_copy(*args, **kwargs):
+            response = request_json(*args, **kwargs)
+            self.b.clipboard_changed(None)
+            return response
+
+        with patch("inputbridge.service.request_json", side_effect=reply_after_copy):
+            self.assertTrue(self.b.poll_peer(self.a.device_id))
+        self.assertTrue(self.b.poll_peer(self.a.device_id))
+        self.assertEqual(self.b.receive_generation, 0)
+
+    def test_oversize_listing_is_reported_locally_without_losing_connection(self):
+        self.pair()
+        source = self.root / "example.txt"
+        source.write_text("one")
+        with patch("inputbridge.service.MAX_JSON", 128):
+            self.a.clipboard_changed([source]).result(timeout=10)
+        self.assertIsNone(self.a.offer)
+        self.assertTrue(any(e["kind"] == "error" for e in self.events(self.a)))
+        self.assertTrue(self.b.poll_peer(self.a.device_id))
 
     def test_unpaired_peer_cannot_read_offer(self):
         with self.assertRaises(TransferError):

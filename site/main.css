@@ -17,14 +17,17 @@ nav a,.actions a,.logo,.links a{text-decoration:none}
 nav div,footer{gap:clamp(18px,2.6vw,40px);font-size:.92rem;font-weight:520}
 .lang{border-left:1px solid var(--line);padding-left:24px}
 .hero{text-align:center;padding:clamp(32px,5.5vh,74px) 0 0}
+.platform-line{font-size:.88rem;font-weight:550;color:var(--muted);letter-spacing:.025em;margin-bottom:1rem}
+.platform-line span{padding:0 .45em;color:var(--red)}
 h1,h2,h3{line-height:1.03;letter-spacing:-.064em;font-weight:660;text-wrap:balance}
 h1{font-size:clamp(3.1rem,6.1vw,5.7rem)}
 h2{font-size:clamp(2.2rem,4vw,3.6rem)}
 h3{font-size:1.38rem;letter-spacing:-.035em}
 :lang(zh) :is(h1,h2,h3){letter-spacing:-.045em;line-height:1.14}
-:lang(zh) .hero h1{font-size:clamp(2.55rem,5.6vw,5rem);padding-left:1em}
+:lang(zh) .hero h1{font-size:clamp(2.55rem,5.6vw,5rem);padding-left:.5em}
 em{color:var(--red);font-style:normal}
 p,aside{color:var(--muted);text-wrap:pretty}
+.hero h1{word-break:keep-all}
 .hero p{font-size:clamp(1rem,1.45vw,1.275rem);margin:21px auto 25px;letter-spacing:-.02em}
 .actions{justify-content:center;gap:12px}
 .actions a,.solid{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-size:.966rem;font-weight:570;height:46px;padding:0 24px;border-radius:25px;border:1px solid #d7d7d9;transition:transform .18s}
@@ -88,6 +91,8 @@ details p{padding-bottom:1.5rem}
 .start{background:#19191b;color:white;padding:7%;border-radius:24px}
 .start p{color:#c6c6c9;margin:16px 0}
 .start a.solid{background:white;color:#111;margin-top:18px;padding:0 1em}
+.start .release-info{font-size:.91rem;margin-top:12px}
+.start .release-info a:hover{color:white}
 .steps h3:not(:first-child){margin-top:33px}
 .steps a{color:white;text-decoration-color:#909095;text-underline-offset:4px}
 .steps a:hover{text-decoration-color:var(--red)}
@@ -111,7 +116,11 @@ article .solid{margin-top:40px}
   nav{height:66px}nav div a:first-child{display:none}.logo{font-size:1.06rem;gap:6px}.logo img{width:27px;height:27px}
   nav div{gap:13px;font-size:.86rem}.lang{padding-left:12px}
   .hero{padding-top:38px}.hero p{max-width:35em;text-wrap:balance}.hero h1{font-size:clamp(2.36rem,10.4vw,4.2rem)}
-  .actions a{padding:0 17px;height:43px}
+  .actions a{padding:0 clamp(12px,4vw,17px);height:44px}
+  .hero p br{display:none}
+  .hero p{max-width:25em}
+  :lang(zh) .hero p{max-width:17em}
+  :lang(zh) .hero h1{font-size:min(9vw,3.65rem)}
   #try{margin-top:53px}.device{width:47%}.screen{padding:0}.file{min-width:44px;min-height:44px;align-content:center}
   .photo{width:10cqw;border-width:2px}.file span:last-child{font-size:.75rem;padding:0 .32rem}
   .target{width:max(44px,10cqw);min-height:38px;border-width:1.5px}.pointer{width:5cqw}
@@ -131,13 +140,13 @@ article .solid{margin-top:40px}
 @media(min-width:761px) and (max-height:820px){
   nav{height:66px}
   .hero{padding-top:3.4vh}
-  .hero h1,:lang(zh) .hero h1{font-size:min(5.8vw,9.3vh)}
+  .hero h1,:lang(zh) .hero h1{font-size:clamp(2.75rem,5.8vw,9.3vh)}
   .hero p{margin:16px auto 20px}
   #try{margin-top:4.6vh;max-width:min(1010px,127vh)}
   .platforms{margin:1.1rem 0}
 }
 @media(max-width:420px){
-  :lang(zh) .hero h1{font-size:10.5vw}
+  :lang(zh) .hero h1{font-size:8.8vw}
   .hero p{font-size:1rem}
   .demoTools button{height:44px}
 }

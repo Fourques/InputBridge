@@ -1,5 +1,18 @@
 # Release notes · 版本记录
 
+## v0.2.2 · Windows x64
+
+[Windows x64 · EXE](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-windows-x64.exe) · [SHA256SUMS and source](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2)
+
+Unsigned per-user installer. Windows 安装包未签名，按当前用户安装。
+
+- Windows x64 joins macOS and Linux X11 as a supported desktop platform. Use copy and paste for files on Windows.
+- Windows x64 纳入正式桌面平台，支持键鼠共享与跨屏复制粘贴。原生拖放适用于 Finder 与 Nautilus。
+- Exclude pairing invitations from native clipboard sends. Limit each clipboard transfer to the pairing sessions present at copy time. Ignore delayed replies after a newer local copy. Skip clipboard decoding while file sharing is off.
+- Report oversized file lists on the sender. Retain a dragged folder if any original child disappears. Refresh the interactive demo, installation paths and platform labels.
+- 键鼠核心不转发配对邀请。复制时确定接收设备，重新配对后需重新复制。旧响应不会覆盖之后的本机复制。暂停文件共享后跳过剪贴板内容解析。
+- 超大清单在发送端提示分批。拖放期间有子项消失时保留源文件夹。更新双语演示、安装入口与平台标识。
+
 ## v0.2.1 · 2026-12-14
 
 English and Simplified Chinese UI, interactive website, offline installer checks and local traffic reports. No public binaries.

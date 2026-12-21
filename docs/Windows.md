@@ -8,8 +8,15 @@ Use the desktop build for keyboard, mouse and text sharing. For files and folder
 
 共用键鼠、同步文字请使用桌面版。传文件和文件夹时，在资源管理器中用 **Ctrl+C** 和 **Ctrl+V**。原生跨屏拖放适用于 Finder 和 Nautilus 之间。
 
-- **Build locally / 本地构建：** Follow the [Windows build steps](#windows-x64-开发构建) below using the current `main` branch. 使用当前主分支源码，在 Windows 上构建并启动桌面版。
-- **CI installer / 自动构建包：** The [Windows workflow](https://github.com/Fourques/InputBridge/actions/workflows/windows-native.yml) produces an unsigned installer, separate from the v0.2.1 source release. Sign in to GitHub, choose a successful `main` run and download `InputBridge-windows-x64-experimental` while available. Verify `SHA256SUMS` and use an isolated test machine. 登录 GitHub，在 `main` 分支成功的构建中下载上述工件（保留 14 天）。安装包未签名，请核对校验值，仅在隔离环境测试。
+**[Download Windows x64 · v0.2.2](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-windows-x64.exe)** · [SHA256SUMS](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/SHA256SUMS) · [Build from source](#windows-x64-开发构建)
+
+The installer is unsigned. Compare the SHA-256 below with the matching filename in SHA256SUMS before running it. If the values differ, stop. Close InputBridge before updating. Installation is per user and leaves startup preferences unchanged.
+
+安装包未签名。运行前在下载目录用 PowerShell 计算校验值，与 SHA256SUMS 中同名文件的值核对。不一致时请勿运行。升级前先退出 InputBridge，安装仅面向当前用户，不更改自启设置。
+
+```powershell
+Get-FileHash .\InputBridge-0.2.2-windows-x64.exe -Algorithm SHA256
+```
 
 [Pair the computers](Quickstart.md#2-pair-two-computers), choose **Arrange** on the computer with the keyboard and mouse, and apply the layout. On the other computer, open that device’s menu and select **Use this device’s keyboard and mouse**. Enable **Input sharing** on both.
 
@@ -19,7 +26,7 @@ Use the desktop build for keyboard, mouse and text sharing. For files and folder
 
 **只传文件和图片**
 
-Use Python 3.11 on Windows x64. In PowerShell, open the extracted `InputBridge-0.2.1-source.tar.gz` directory from the [source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.1). This starts the desktop UI **without** the input core.
+Use Python 3.11 on Windows x64. In PowerShell, open the extracted `InputBridge-0.2.2-source.tar.gz` directory from the [source release](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2). This starts the desktop UI **without** the input core.
 
 安装 Python 3.11 后，在解压的 InputBridge 源码目录打开 PowerShell，运行以下命令。此方式不包含键鼠核心。
 
@@ -63,10 +70,10 @@ py -3.11 -m venv .venv-win
 .venv-win\Scripts\python -m inputbridge --address 127.0.0.1 --preview local\windows-preview.png
 ```
 
-预览使用临时配置，不监听网络，可单独检查界面。要在已准备好的桌面会话中配对并测试键鼠，从同一目录运行 `.venv-win\Scripts\python -m inputbridge`。普通 CI 在 Windows 上运行 Python 测试和双节点文件传输冒烟测试。手动运行 **Windows native developer build** 工作流可在 Windows Server 2022 上验证私有 Qt 和输入核心的编译及配置解析。
+预览使用临时配置，不监听网络，可单独检查界面。要在已准备好的桌面会话中配对并测试键鼠，从同一目录运行 `.venv-win\Scripts\python -m inputbridge`。普通 CI 在 Windows 上运行 Python 测试和双节点文件传输冒烟测试。手动运行 **Windows x64 desktop** 工作流可在 Windows Server 2022 上验证私有 Qt 和输入核心的编译及配置解析。
 
 ### Windows x64 安装包校验
 
 在单独的 Windows Server 2022 构建环境中手动运行 [Windows 工作流](../.github/workflows/windows-native.yml)。安装包使用 Inno Setup 和 PyInstaller，按用户安装，不添加自启。工作流在临时中文路径静默安装，检查许可证、核心启动、中英文界面和卸载，再保存 EXE、SHA-256 和两张预览图。请在隔离环境核对校验值后试用。
 
-此工件未签名。CI 的双节点测试使用回环网络，无法验证物理键鼠、跨屏拖放、UAC 桌面和多显示器切换。请勿用它替换日常版本。
+工作流工件名为 `InputBridge-windows-x64`，包含安装包、校验值、构建记录、文件清单和中英文界面预览，保留 14 天。此工件未签名。CI 的双节点测试使用回环网络，与维护者的 Windows 实机测试分开记录。UAC 安全桌面和多显示器切换需要单独验证。

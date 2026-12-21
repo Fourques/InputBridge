@@ -9,10 +9,15 @@ Use InputBridge only with computers you trust. **A paired computer may receive a
 | Launch method | Default profile |
 | --- | --- |
 | Source checkout | `local/profile` |
+| Windows desktop app | `%LOCALAPPDATA%\InputBridge` |
 | macOS app | `~/Library/Application Support/InputBridge` |
 | Packaged Linux launcher | `${XDG_DATA_HOME:-$HOME/.local/share}/inputbridge` |
 
 Keep the entire profile private. It contains identity keys, pairing credentials, settings, diagnostic data and received files. A different `--profile` changes that location. Invitations are single-use secrets valid for ten minutes. Share them privately. Remove devices that you no longer trust.
+
+In development builds with the updated core, InputBridge filters its own pairing invitations out of outgoing text clipboard traffic. Other clipboard managers can still read them. Pause clipboard sync in other apps before pairing. Pairing or re-pairing does not grant access to earlier file offers on an updated sender.
+
+新版核心会在文字同步前过滤本应用生成的配对邀请。其他剪贴板工具仍可能读取邀请，配对前请暂停这些工具的同步。更新发送端后，新配对或重新配对的电脑需要等下一次复制才能接收文件。
 
 The file service listens on all IPv4 interfaces, by default TCP 24820. The input controller uses TCP 24830. Restrict access to intended peers on a private network. Do not forward these ports to the internet. File transfers use paired TLS certificate fingerprints. Local cache files rely on OS account and disk protections.
 

@@ -49,10 +49,11 @@ def file_mime(paths, offer_id):
 class FileClipboard(QObject):
     changed = Signal(object)
 
-    def __init__(self, clipboard, parent=None, native_counter=None):
+    def __init__(self, clipboard, parent=None, native_counter=None, accept_content=None):
         super().__init__(parent)
         self.clipboard = clipboard
         self.awaiting_receive = False
+        self.accept_content = accept_content
         self.native_counter = native_counter
         if native_counter is None and sys.platform == 'darwin' and QGuiApplication.platformName() == 'cocoa':
             self.native_counter = MacPasteboardCounter()
@@ -74,6 +75,9 @@ class FileClipboard(QObject):
             if current == self.last_count:
                 return
             self.last_count = current
+        if self.accept_content is not None and not self.accept_content():
+            self.awaiting_receive = False
+            return
         mime = self.clipboard.mimeData(QClipboard.Clipboard)
         if mime is not None and mime.hasFormat(ORIGIN_MIME):
             return

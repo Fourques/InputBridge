@@ -1,8 +1,9 @@
 <main>
 <section class="hero">
-  <h1>[[Cross the edge.|鼠标跨屏，]]<br>[[Keep typing|键盘跟随]]<em>[[.|。]]</em></h1>
-  <p>[[One keyboard and mouse across Windows, macOS and Linux.|Windows、macOS 和 Linux 共用一套键鼠。]]<br>[[Copy files and screenshots on one computer. Paste on another.|文件和截图，跨电脑复制粘贴。]]</p>
-  <div class="actions"><a class="solid" href="#start">[[Get started|开始使用]]</a><a href="#try" id="play"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11L13 8Z"/></svg>[[Play demo|播放演示]]</a></div>
+  <div class="platform-line">Windows <span>·</span> macOS <span>·</span> Linux X11</div>
+  <h1>[[One desk.|一套键鼠，]]<wbr>[[ One cursor|多台电脑]]<em>[[.|。]]</em></h1>
+  <p>[[Share one keyboard and mouse. Copy a screenshot on Mac, paste it on Linux, <br>then drag a whole folder back.|在 Mac 上复制截图，到 Linux 上粘贴。<wbr>再把整个文件夹拖回来。]]</p>
+  <div class="actions"><a class="solid" href="#start">[[Get started|开始使用]]</a><a href="#try" id="play"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11L13 8Z"/></svg>[[See it in action|看演示]]</a></div>
 </section>
 <section id="try" aria-label="[[Interactive simulation|交互模拟]]">
   <div class="desk">
@@ -25,34 +26,35 @@
   </div>
   <div class="platforms"><span>macOS <small>Finder</small></span><span>Linux X11 <small>Nautilus</small></span></div>
   <div class="demoTools">
-    <span id="status" role="status">[[Drag Dawn.png onto the other screen.|拖动 Dawn.png 到另一块屏幕。]]</span>
+    <span id="status" role="status">[[Drag Dawn.png to the other screen.|试着把 Dawn.png 拖到另一块屏幕。]]</span>
     <div><button id="copy">[[Copy|复制]]</button><button id="paste" disabled>[[Paste|粘贴]]</button><button id="reset" aria-label="[[Reset demo|重置演示]]" title="[[Reset demo|重置演示]]"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v6h6M4.5 10A8 8 0 1 1 6 18"/></svg></button></div>
   </div>
   <p class="note">[[Browser demo only. Your files and clipboard stay untouched.|网页模拟演示，不读取你的文件或剪贴板。]]</p>
 </section>
 <section class="story" id="features">
-  <div><h2>[[One desk, many computers|多台电脑，一套键鼠]]<em>[[.|。]]</em></h2>
-  <details name="feature" open><summary>[[Type where you point|鼠标到哪，就在哪输入]]</summary><p>[[Arrange screens to match your desk. Move the pointer over an edge to type and scroll on the next computer. Each keeps its own display and apps. No video streaming or hotkey needed.|按桌上的位置排列屏幕，鼠标越过边缘，就能在另一台电脑上打字、滚动。每台电脑独立显示和运行应用，不用传输画面，也不用快捷键切换。]]</p></details>
-  <details name="feature"><summary>[[Paste a screenshot or a whole folder|一张截图，或整个文件夹]]</summary><p>[[Copy a screenshot on your laptop. Paste it into an editor on your workstation once it arrives. Files and folders work the same way, even with input sharing off.|在笔记本上截图，接收完成后，直接粘贴到工作站的图片编辑器。文件和文件夹也可以这样复制，不开键鼠共享也能传。]]</p></details>
-  <details name="feature"><summary>[[Drag a file into place|直接拖进目标文件夹]]</summary><p>[[Drag between Finder and Nautilus. Watch progress on the receiving screen, then open Last drop in the tray to see which items arrived and which originals went to Trash. To keep both copies, use copy and paste.|在 Finder 和 Nautilus 之间双向拖放。接收屏显示进度，托盘的「上次拖放明细」列出每项的保存结果和原件去向。两边都想保留，请用复制粘贴。]]</p></details>
-  <details name="feature"><summary>[[Share without a cloud account|局域网直传，无需账号]]</summary><p>[[Pair computers with a one-time invite. Files go directly between paired devices over TLS. Control file and input sharing independently.|用一次性邀请配对，文件在设备间通过 TLS 加密直传，不经过网盘。键鼠和文件共享可以分开开关。]]</p></details>
+  <div><h2>[[Across the edge|越过屏幕边缘]]<em>[[.|。]]</em></h2>
+  <details name="feature" open><summary>[[Move the mouse. Keep typing.|鼠标到哪，键盘就到哪]]</summary><p>[[Arrange screens as they sit on your desk. Cross an edge to type and scroll on the next computer. Each runs its own apps on its own display.|按桌上的位置排列屏幕。鼠标移过去，就能在另一台电脑上打字、滚动。应用在各自的电脑上运行，无需传输画面。]]</p></details>
+  <details name="feature"><summary>[[Paste a copy, keep the original|复制粘贴，两边都保留]]</summary><p>[[Copy a screenshot, a file or a folder. Once it arrives, paste it into an editor or file manager. File sharing works independently of the keyboard and mouse.|复制截图、文件或整个文件夹。接收完成后，在另一台电脑的编辑器或文件管理器中粘贴。只想传文件，可以单独开启文件共享。]]</p></details>
+  <details name="feature"><summary>[[Drag to move a file|拖进目标文件夹，逐项看结果]]</summary><p>[[Drag between Finder and Nautilus in either direction. Watch progress on the receiving screen. Once a save is confirmed, the original may go to Trash. Check Last drop in the tray for each item.|从 Finder 拖到 Nautilus，也能反向拖回。接收屏显示进度。确认保存后，原件可能移入废纸篓。托盘里的「上次拖放明细」可逐项核对。]]</p></details>
+  <details name="feature"><summary>[[Direct over your LAN|局域网直传，无需账号]]</summary><p>[[Pair with a one-time invite. Files travel over an encrypted connection directly between your computers. No cloud storage required.|用一次性邀请配对。文件在电脑之间加密直传，无需上传网盘。]]</p></details>
   </div>
   <figure><img alt="[[InputBridge workspace preview with two sample devices|InputBridge 两台示例设备界面]]" loading="lazy" width="556" height="389" src="[[workspace-en.png|workspace.png]]"><figcaption>[[InputBridge · Sample devices|InputBridge · 示例设备]]</figcaption></figure>
 </section>
 <section class="start" id="start">
   <div><h2>[[Get started|开始使用]]</h2>
-  <p>[[Install InputBridge on each computer, pair on a trusted LAN, then arrange your screens to match your desk.|在每台电脑上安装 InputBridge，在可信局域网内配对，再按桌上的位置排列屏幕。]]</p>
-  <a class="solid" href="@@repo/releases/download/v0.2.1/InputBridge-0.2.1-source.tar.gz">[[Download source|下载源码]] · v0.2.1</a></div>
+  <p>[[Start with two computers on a trusted LAN. Install on both, pair once, then arrange your screens. Layouts with three or more computers are experimental.|先从同一可信局域网内的两台电脑开始。两端安装、配对，再按桌面位置排列屏幕。三台及以上布局仍在实验中。]]</p>
+  <a class="solid" href="@@windows">[[Download for Windows|下载 Windows 版]] · x64</a>
+  <p class="release-info">v@@version · [[Unsigned|未签名]] · <a href="@@repo/blob/main/docs/Windows.md">[[Verify|校验]]</a> · <a href="@@source">[[Source|源码]]</a></p></div>
   <div class="steps">
-    <h3>[[Share keyboard, mouse and files|共享键鼠与文件]]</h3>
-    <p>[[Choose your desktop build. Native file dragging works between Finder and Nautilus.|选择对应系统的桌面版。Finder 和 Nautilus 之间还可直接拖放文件。]]</p>
+    <h3>[[Desktop setup|桌面版安装指南]]</h3>
+    <p>[[Keyboard, mouse and files. Native drag and drop between Finder and Nautilus.|共享键鼠、文字和文件。Finder 与 Nautilus 支持双向拖放。]]</p>
     <div class="systems">
-      <a href="@@repo/blob/main/docs/Windows.md">Windows <small>x64</small></a>
-      <a href="@@repo/blob/main/docs/[[Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop|Packaging.md]]">macOS <small>Apple Silicon</small></a>
+      <a href="@@repo/blob/main/docs/[[Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop|Packaging.md#生成-mac-开发包]]">macOS <small>Apple Silicon</small></a>
       <a href="@@repo/blob/main/docs/[[Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop|Packaging.md#生成-linux-x11-开发包]]">Linux <small>GNOME X11</small></a>
+      <a href="@@repo/blob/main/docs/Windows.md">Windows <small>x64</small></a>
     </div>
-    <h3>[[Only need files and images?|只想传文件和图片？]]</h3>
-    <p>[[Use the <a href="@@repo/blob/main/docs/Quickstart.md">Python app</a> or <a href="https://github.com/Fourques/homebrew-inputbridge">Homebrew on Apple Silicon</a>. No input core required.|使用 <a href="@@repo/blob/main/docs/Installation.md">Python 版</a> 或 Apple Silicon 上的 <a href="https://github.com/Fourques/homebrew-inputbridge">Homebrew 文件版</a>，不用编译键鼠核心。]]</p>
+    <h3>[[Files and images only|文件与图片版]]</h3>
+    <p>[[Run the <a href="@@repo/blob/main/docs/Quickstart.md">Python app</a> or use <a href="https://github.com/Fourques/homebrew-inputbridge">Homebrew on Apple Silicon</a>. This edition leaves your keyboard and mouse alone.|使用 <a href="@@repo/blob/main/docs/Installation.md">Python 版</a> 或 Apple Silicon 上的 <a href="https://github.com/Fourques/homebrew-inputbridge">Homebrew 文件版</a>，无需编译，不含键鼠共享。]]</p>
   </div>
 </section>
 <section id="guides"><h2>[[Guides|使用指南]]</h2><div class="links">@@guides</div></section>

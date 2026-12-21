@@ -17,7 +17,11 @@ for file in sorted((third_party / 'licenses').rglob('*.txt')):
     notices.append((str(file), 'licenses/' + file.parent.relative_to(third_party / 'licenses').as_posix()))
 for name in ('SOURCE-MATERIALS.json', 'Qt-source-attributions.json', 'Qt-source-SPDX.json', 'Qt-runtime-audit.json'):
     notices.append((str(third_party / name), 'licenses/SourceReview'))
-for dependency in ['PySide6-Essentials', 'shiboken6', 'cryptography', 'cffi', 'pycparser']:
+dependencies = ['PySide6-Essentials', 'shiboken6', 'cryptography', 'cffi', 'pycparser']
+if sys.platform == 'win32':
+    dependencies += ['typing-extensions', 'pyinstaller']
+    notices.append((str(Path(sys.base_prefix) / 'LICENSE.txt'), 'licenses/CPython'))
+for dependency in dependencies:
     package = distribution(dependency)
     for relative in package.files or []:
         if 'license' in str(relative).lower() or 'copying' in str(relative).lower():
@@ -52,6 +56,7 @@ if not (engine_dir / 'qt/inputbridge-engine-qt.json').is_file():
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='InputBridge',
           debug=False, bootloader_ignore_signals=False, strip=False, upx=False,
+          icon=str(project / 'assets/InputBridge.ico') if sys.platform == 'win32' else None,
           console=False, disable_windowed_traceback=False, argv_emulation=False,
           target_arch=None, codesign_identity=os.environ.get('INPUTBRIDGE_SIGNING_IDENTITY') or None, entitlements_file=None)
 collection = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='InputBridge')

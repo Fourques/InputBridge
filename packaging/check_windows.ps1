@@ -30,6 +30,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Freeze failed' }
 Copy-Item $engine "$tree\_internal\engine" -Recurse
 Copy-Item 'inputs\vcpkg\installed\x64-windows\share\openssl\copyright' "$tree\_internal\licenses\OpenSSL.txt"
 Copy-Item $fonts.FullName "$tree\_internal\fonts" -Recurse
+$manifest = Get-Content "$tree\_internal\engine\qt\inputbridge-engine-qt.json" -Raw | ConvertFrom-Json
+if ($manifest.mimetype_database -ne $false) { throw 'Unexpected core Qt configuration' }
+Get-ChildItem -LiteralPath $tree -File -Recurse | Sort-Object FullName | ForEach-Object {
+    $relative = [IO.Path]::GetRelativePath($tree, $_.FullName)
+    $digest = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLower()
+    "$digest  $relative"
+} | Set-Content "$out\windows-files.sha256" -Encoding utf8
+python -m pip freeze | Set-Content "$out\windows-python.txt" -Encoding utf8
 $iscc = Get-Item 'C:\Program Files (x86)\Inno Setup *\ISCC.exe' | Sort-Object FullName -Descending | Select-Object -First 1
 & $iscc.FullName /Qp "/DTree=$tree" "/DAppVersion=$version" "/O$out" packaging/windows.iss
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
@@ -41,13 +49,17 @@ function Invoke-Checked([string]$file, [string]$arguments) {
     }
     if ($process.ExitCode -ne 0) { throw "$file failed with $($process.ExitCode)" }
 }
-$setup = (Get-Item "$out\*.exe").FullName
+$setup = (Get-Item "$out\InputBridge-$version-windows-x64.exe").FullName
+$commit = git rev-parse HEAD
+if ($LASTEXITCODE -ne 0 -or $commit -notmatch '^[a-f0-9]{40}$') { throw 'Source commit unavailable' }
 $flags = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
 Invoke-Checked $setup "$flags /DIR=""$install"""
 try {
     foreach ($file in @('_internal\licenses\InputBridge\LICENSE','_internal\licenses\DeskflowCore\LICENSE','_internal\engine\inputbridge-core.exe')) {
         if (-not (Test-Path "$install\$file")) { throw "Missing $file" }
     }
+    # Verify an in-place reinstall before testing the installed files.
+    Invoke-Checked $setup "$flags /DIR=""$install"""
     $env:QT_QPA_PLATFORM='offscreen'
     Invoke-Checked "$install\_internal\engine\inputbridge-core.exe" '--version'
     foreach ($lang in @('en','zh')) {
@@ -60,5 +72,12 @@ try {
     Invoke-Checked "$install\unins000.exe" $flags
 }
 if (Test-Path "$install\InputBridge.exe") { throw 'Uninstall incomplete' }
+[ordered]@{
+    version = $version
+    commit = $commit
+    installer = (Split-Path $setup -Leaf)
+    architecture = 'x64'
+    signature = (Get-AuthenticodeSignature $setup).Status.ToString()
+} | ConvertTo-Json | Set-Content "$out\build-info.json" -Encoding utf8
 $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
 "$hash  $(Split-Path $setup -Leaf)`n" | Set-Content "$out\SHA256SUMS" -NoNewline -Encoding ascii
