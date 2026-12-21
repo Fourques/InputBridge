@@ -31,7 +31,7 @@ InputBridge 是开源的局域网键鼠共享工具（软件 KVM）。鼠标跨�
 | --- | --- | --- |
 | Windows x64 | [下载安装包](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-windows-x64.exe) · [未签名，安装前校验](docs/Windows.md) | [PowerShell](docs/Windows.md#file-sharing) |
 | macOS · Apple Silicon | [从源码构建](docs/Installation.md#macos) | [Homebrew](docs/Installation.md#homebrew--apple-silicon-mac) 或 [Python](docs/Installation.md#先试文件和图片) |
-| Linux · Ubuntu 22.04 x64 · X11 | [下载 DEB](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-linux-amd64.deb) · [安装与校验](docs/Installation.md#ubuntu-2204) · [源码构建](docs/Installation.md#linuxgnome--x11) | [Python](docs/Installation.md#先试文件和图片) |
+| Linux · Ubuntu 22.04 / 24.04 x64 · X11 | [DEB](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-linux-amd64.deb) · [AppImage 免安装](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-x86_64.AppImage) · [安装与校验](docs/Installation.md#ubuntu-x11) · [源码构建](docs/Installation.md#linuxgnome--x11) | [Python](docs/Installation.md#先试文件和图片) |
 
 **共享键鼠和文字需要桌面版。** 在两台电脑上安装，用一次性邀请[配对](docs/Installation.md#首次连接)，再按实际位置[排列屏幕](docs/MultiDevice.md)。3–8 台布局为实验功能。
 

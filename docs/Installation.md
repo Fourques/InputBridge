@@ -2,23 +2,42 @@
 
 [中文首页](../README.zh-CN.md) · [English guide](Quickstart.md) · [v0.2.2 源码](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2)
 
-共享键鼠和文字需要桌面版。[Windows x64](Windows.md) 与 [Ubuntu 22.04 x64](#ubuntu-2204) 可直接安装。[Mac](#macos) 和[其他 Linux X11 环境](#linuxgnome--x11)请从源码构建。两端安装后，按[首次连接](#首次连接)配对。
+共享键鼠和文字需要桌面版。[Windows x64](Windows.md) 与 [Ubuntu 22.04 / 24.04 x64](#ubuntu-x11) 可直接安装。[Mac](#macos) 和[其他 Linux X11 环境](#linuxgnome--x11)请从源码构建。两端安装后，按[首次连接](#首次连接)配对。
 
 只传文件和图片，可用 [Homebrew](#homebrew--apple-silicon-mac) 或 [Python](#先试文件和图片)。
 
 应用默认跟随系统语言，支持 `--language zh` 和 `--language en`。
 
-## Ubuntu 22.04
+<a id="ubuntu-2204"></a>
 
-将 [DEB 安装包](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-linux-amd64.deb) 和 [SHA256SUMS-linux](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/SHA256SUMS-linux) 保存在同一目录。登录时选择「Ubuntu on Xorg」，用 `echo "$XDG_SESSION_TYPE"` 确认显示 `x11`。退出旧版 InputBridge，在下载目录运行
+## Ubuntu X11
+
+**Ubuntu 22.04 / 24.04 · x86_64**　登录时选择「Ubuntu on Xorg」，确认 `echo "$XDG_SESSION_TYPE"` 输出 `x11`。两种格式都包含键鼠、剪贴板和拖放，共用默认配置。任选一种，先退出旧版。文件未签名，请将对应校验文件放在同一目录。
+
+### DEB · 安装到应用菜单
+
+[下载 DEB](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-linux-amd64.deb) · [SHA256SUMS-linux](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/SHA256SUMS-linux)
 
 ```sh
-sha256sum -c SHA256SUMS-linux --ignore-missing && sudo apt install ./InputBridge-0.2.2-linux-amd64.deb
+grep -F '  InputBridge-0.2.2-linux-amd64.deb' SHA256SUMS-linux | sha256sum -c - &&
+sudo apt install ./InputBridge-0.2.2-linux-amd64.deb
 ```
 
-安装包未签名，请确认 DEB 校验通过。系统会自动安装所需依赖。从应用菜单打开 **InputBridge**，按[首次连接](#首次连接)配对，即可共享键鼠、剪贴板及拖放文件。无需另装 Deskflow 或配置 Python 环境。
+从应用菜单打开 InputBridge。卸载用 `sudo apt remove inputbridge`。
 
-升级、卸载前先退出。运行 `sudo apt remove inputbridge` 卸载，保留 `${XDG_DATA_HOME:-$HOME/.local/share}/inputbridge` 中的设备数据。安装包不迁移自定义配置，也不修改登录启动项。
+### AppImage · 免安装
+
+[下载 AppImage](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-x86_64.AppImage) · [SHA256SUMS-appimage](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/SHA256SUMS-appimage)
+
+```sh
+grep -F '  InputBridge-0.2.2-x86_64.AppImage' SHA256SUMS-appimage | sha256sum -c - &&
+chmod +x InputBridge-0.2.2-x86_64.AppImage &&
+./InputBridge-0.2.2-x86_64.AppImage
+```
+
+无需管理员权限。若系统不允许挂载，在启动命令末尾加 `--appimage-extract-and-run`。退出后删除文件即可移除。
+
+在两台电脑上[配对](#首次连接)。两种格式都保留 `${XDG_DATA_HOME:-$HOME/.local/share}/inputbridge` 下的设备数据，不自动迁移自定义目录或修改登录启动项。
 
 ## Homebrew · Apple Silicon Mac
 

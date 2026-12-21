@@ -4,24 +4,43 @@
 
 - **Files and images only:** use [Homebrew on Apple Silicon](#homebrew-on-apple-silicon) or [Python on macOS and Linux](#1-preview-the-workspace).
 - **Windows x64** · Follow [Windows setup](Windows.md) for the desktop app or the PowerShell file-sharing commands.
-- **Ubuntu 22.04 amd64** · [Install the desktop DEB](#ubuntu-2204) on an X11 session.
+- **Ubuntu 22.04 / 24.04 amd64** · [Choose DEB or AppImage](#ubuntu-x11) on an X11 session.
 - **macOS and other Linux X11 setups:** [build the desktop app](#3-build-for-keyboard-mouse-and-drag-and-drop) for keyboard, mouse, text and native file drag and drop.
 
 InputBridge follows the system language. Run with `--language en` or `--language zh` to override it.
 
 For the source release, choose **InputBridge-0.2.2-source.tar.gz**. It contains the desktop app, tests, native integration sources and build scripts. The two Deskflow archives are not installers. Windows users can [install the desktop app](Windows.md) directly. The installer is unsigned.
 
-## Ubuntu 22.04
+<a id="ubuntu-2204"></a>
 
-[Download the amd64 DEB](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-linux-amd64.deb) and [SHA256SUMS-linux](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/SHA256SUMS-linux) into the same directory. On the login screen select **Ubuntu on Xorg**. Check that `echo "$XDG_SESSION_TYPE"` prints `x11`. Quit any running InputBridge instance. From the download directory run
+## Ubuntu X11
+
+**Ubuntu 22.04 / 24.04 · x86_64**. Choose **Ubuntu on Xorg** at login. Confirm `echo "$XDG_SESSION_TYPE"` prints `x11`. Both packages include input sharing, clipboard and native drag and drop. Quit the previous instance and choose one format. Downloads are unsigned. Save the matching checksum file beside the download.
+
+### DEB · Install to Applications
+
+[Download DEB](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-linux-amd64.deb) · [SHA256SUMS-linux](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/SHA256SUMS-linux)
 
 ```sh
-sha256sum -c SHA256SUMS-linux --ignore-missing && sudo apt install ./InputBridge-0.2.2-linux-amd64.deb
+grep -F '  InputBridge-0.2.2-linux-amd64.deb' SHA256SUMS-linux | sha256sum -c - &&
+sudo apt install ./InputBridge-0.2.2-linux-amd64.deb
 ```
 
-Check that the DEB reports **OK**. The package is unsigned. APT resolves system libraries. Start **InputBridge** from Applications as your regular user and [pair both computers](#2-pair-two-computers). Includes the keyboard and mouse core, clipboard, and X11 file drag and drop. No separate Deskflow or pip setup.
+Launch InputBridge from Applications. Remove it with `sudo apt remove inputbridge`.
 
-Quit before upgrading or removing. `sudo apt remove inputbridge` leaves device data in `${XDG_DATA_HOME:-$HOME/.local/share}/inputbridge`. Custom profiles and existing login items are not migrated. Other distributions can use the [source guide](#linux--gnome-x11).
+### AppImage · Run without installing
+
+[Download AppImage](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-x86_64.AppImage) · [SHA256SUMS-appimage](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/SHA256SUMS-appimage)
+
+```sh
+grep -F '  InputBridge-0.2.2-x86_64.AppImage' SHA256SUMS-appimage | sha256sum -c - &&
+chmod +x InputBridge-0.2.2-x86_64.AppImage &&
+./InputBridge-0.2.2-x86_64.AppImage
+```
+
+Run as your regular user. If mounting is unavailable, append `--appimage-extract-and-run` to the launch command. Quit and delete the AppImage to remove it.
+
+[Pair both computers](#2-pair-two-computers). Both formats keep device data in `${XDG_DATA_HOME:-$HOME/.local/share}/inputbridge`. They leave custom profiles and login items untouched.
 
 ## Homebrew on Apple Silicon
 

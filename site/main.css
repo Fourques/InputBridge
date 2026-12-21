@@ -95,16 +95,20 @@ figure img{width:100%;height:auto;display:block;border-radius:2.3%;box-shadow:0 
 .release-info{margin-top:1.5em}
 .systems a,.file-edition{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .systems a{display:grid;grid-template-columns:1fr auto auto;min-height:64px;padding:.8em 0;font-size:1.08rem;font-weight:620;text-decoration:none}
-.systems a + a,.file-edition{border-top:1px solid #404045}
+.systems > a + a,.linux-downloads,.file-edition{border-top:1px solid #404045}
 .systems small,.systems strong{color:#cacacf;font-size:.94rem;font-weight:450}
 .systems small{padding-left:.25em}
 .systems a:after{content:'↗';color:#bcbcc0}
-.systems a:is([href$=".deb"],[href$=".exe"]):after{content:'↓';color:#ff7468}
+.systems a:is([href$=".deb"],[href$=".exe"],[href$=".AppImage"]):after{content:'↓';color:#ff7468}
 .systems a:is(:hover,:focus-visible) :is(strong,small),.systems a:is(:hover,:focus-visible):after{color:inherit}
+.linux-downloads,.linux-downloads div{display:flex;align-items:center;flex-wrap:wrap;gap:0 16px}
+.linux-downloads{justify-content:space-between;font-weight:620;font-size:1.08rem;padding:.8em 0}
+.linux-downloads small{display:block;padding:0}
+.linux-downloads a{display:flex;gap:6px;font-size:.94rem;min-height:42px;padding:0}
 .file-edition{grid-column:1/-1;padding-top:1.55em;flex-wrap:wrap}
 @media(max-width:960px){
   .systems small{display:block;padding:0}
-  .systems a{font-size:1rem;gap:7px}
+  .systems > a,.linux-downloads{font-size:1rem;gap:7px}
   .file-edition{gap:8px}
 }
 #guides{margin:98px 0 44px}

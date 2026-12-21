@@ -66,6 +66,8 @@ class SiteTests(unittest.TestCase):
                 self.assertTrue(generator['WINDOWS'].endswith(f'/v{version}/InputBridge-{version}-windows-x64.exe'))
                 self.assertIn(generator['LINUX'], [link.geturl() for link in pages[home].links])
                 self.assertTrue(generator['LINUX'].endswith(f'/v{version}/InputBridge-{version}-linux-amd64.deb'))
+                self.assertIn(generator['APPIMAGE'], [link.geturl() for link in pages[home].links])
+                self.assertTrue(generator['APPIMAGE'].endswith(f'/v{version}/InputBridge-{version}-x86_64.AppImage'))
                 platforms = {'Windows', 'macOS', 'Linux X11'}
                 self.assertEqual(set(data['operatingSystem']), platforms)
                 for platform in platforms:
@@ -116,10 +118,11 @@ class SiteTests(unittest.TestCase):
                        {'name':'source.tar.gz','download_count':42},
                        {'name':'sample.dmg','download_count':3},
                        {'name':'InputBridge-0.2.2-windows-x64.exe','download_count':2},
+                       {'name':'InputBridge-x86_64.AppImage','download_count':3},
                        {'name':'inputbridge.deb','download_count':4},
                        {'name':'windows-sources.zip','download_count':11}]}}
         data = metrics['collect'](fixture.get)
-        self.assertEqual(data['installers'],9)
+        self.assertEqual(data['installers'],12)
         self.assertIn('&lt;unknown&gt;',metrics['report'](data))
 
     def test_cask_rejects_local_versions_and_invalid_hashes(self):

@@ -1,6 +1,6 @@
 # 源码发行与二进制发布清单
 
-v0.2.2 提供 Windows x64 EXE 和 [Ubuntu 22.04 amd64 DEB](Installation.md#ubuntu-2204)（均未签名）与对应源码。桌面版构建见 [Windows x64](Windows.md)、[Apple Silicon Mac 与 x86_64 Linux X11](Packaging.md)。Wayland、Intel Mac 和 Linux 主控需分别完成实机验收。
+v0.2.2 提供 Windows x64 EXE 和 [Ubuntu 22.04 / 24.04 amd64 DEB 与 AppImage](Installation.md#ubuntu-x11)（均未签名）与对应源码。桌面版构建见 [Windows x64](Windows.md)、[Apple Silicon Mac 与 x86_64 Linux X11](Packaging.md)。Wayland、Intel Mac 和 Linux 主控需分别完成实机验收。
 
 | 项目 | 当前准备 | 放行条件 |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ v0.2.2 提供 Windows x64 EXE 和 [Ubuntu 22.04 amd64 DEB](Installation.md#ubunt
 | 第三方许可证 | [许可复核](Licensing.md)记录旧包的 Tika 问题。候选流程单独构建关闭内嵌 MIME 数据库的核心 Qt，已备官方许可文本、固定版本源码及 Deskflow 改版源码 | 确认原创补丁许可授权，按最终包复核 Qt 插件和其他实际依赖，并提供对应源码 |
 | Mac 安装包 | 本地构建支持自用固定签名、Apple 身份和旧包签名兼容检查，默认 ad-hoc | 用正式发行标识和 Developer ID 签名、公证、验证；从新账户或干净机器安装，验证 Gatekeeper、权限、退出和更新 |
 | Windows x64 安装包 | 正式支持键鼠和剪贴板，维护者已完成实机试用。CI 生成按用户安装的未签名 EXE | 记录源码提交和校验值，复核随包许可、升级、卸载及目标环境输入，明确签名状态 |
-| Linux 安装包 | Ubuntu 22.04 amd64 DEB 内含界面与核心专用 Qt，依赖由 APT 解析 | 校验依赖、原生 X11 输入与拖放、卸载、重装和配置保留。新发行版与 Wayland 需单独验证 |
+| Linux 安装包 | Ubuntu 22.04 / 24.04 amd64 DEB 与 AppImage 已测试。DEB 使用系统 Python，AppImage 自带 Python | 校验依赖、原生 X11 输入与拖放、卸载、重装和配置保留。新发行版与 Wayland 需单独验证 |
 | 实机功能 | Mac 主控和 GNOME X11 客户端已验证双向文件移动、按住左键折返、文件剪贴板与滚轮 | 冻结发行包后重测配对、重名、快速折返、中文输入、触控板、休眠唤醒及长时间运行 |
 | 安全与维护 | 文件通道有证书指纹校验和配对授权，缓存与私钥使用本地配置 | 复核文件路径和授权边界、权限与默认监听、长期缓存回收与保护项；明确安全报告和更新方式，梳理依赖版本、安全更新与故障回退 |
 

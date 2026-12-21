@@ -25,16 +25,13 @@ Build native components first with [Packaging](Packaging.md). These outputs are 
 python3 packaging/installers.py ./local/macos-review --out ./local/dmg-review
 ```
 
-Linux test baseline is Ubuntu 22.04 x86_64, GNOME on X11. In an isolated build environment with the project dependencies, PyInstaller 6.22.3 and its compatible hooks, use the upstream [AppImage runtime](https://github.com/AppImage/type2-runtime/releases/tag/continuous), squashfs-tools, libxcb-cursor0 (with copyright) and dpkg-deb. Pass `--sysroot PATH` if the cursor library is extracted to an isolated Ubuntu sysroot. The build checks both Qt XCB plugins. To exercise the graphical loader, run the extracted binary with `INPUTBRIDGE_X11_PREVIEW=1` and `--preview` inside a disposable Xvfb session. The runtime is checked against the reviewed SHA-256 in the script. A different runtime fails closed. Review new upstream assets and licenses before updating the hash. The shared PyInstaller spec is named macos.spec for compatibility.
+### Ubuntu X11 · DEB and AppImage
 
-```sh
-python3 packaging/installers.py ./local/linux-review --runtime ./local/runtime-x86_64 --out ./local/linux-installers
-cd ./local/linux-installers
-sha256sum -c SHA256SUMS
-./InputBridge-*.AppImage --appimage-extract-and-run --preview preview-image.png
-dpkg-deb -x ./*.deb verify
-verify/opt/inputbridge/InputBridge --preview preview-deb.png
-```
+Use [the release builders](Packaging.md#linux-appimage) for the public packages. `installers.py` is only for legacy local candidates. The x86_64 desktop targets Ubuntu 22.04 and 24.04 on X11. Test both with a disposable user profile.
+
+- Use APT on a clean desktop. Verify the launcher, start a session, reinstall, remove and check that the user's device identity remains.
+- Test the AppImage with FUSE, then use `--appimage-extract-and-run` in an offline X11 environment without Python or InputBridge installed.
+- Run `desktop-file-validate`, `appstreamcli validate-tree --no-net squashfs-root` and the [catalog lint check](https://github.com/AppImage/AppImages/blob/master/appdir-lint.sh). Verify English and Chinese previews, keyboard focus, wheel direction, text, files and held-button return across the edge.
 
 Confirm the binaries start in an isolated session. Check system dependencies, native display, real keyboard and mouse, clipboard, upgrades, rollback and uninstall on a clean machine. Do not overwrite a working installation to run a preview. See [release checks](Release.md) and [distribution channels](Distribution.md).
 

@@ -60,6 +60,22 @@ The manifest also identifies the official release sources and PyPI wheels of the
 matching version. Downstream availability of corresponding source, wheel build
 provenance, and distribution of a specific signed package are separate checks.
 
+## Linux AppImage
+
+The x86_64 AppImage reuses the Ubuntu DEB application and engine. It adds
+a private Ubuntu 22.04 CPython 3.10 interpreter, python3-cryptography, CFFI
+backend, decimal and X11 support libraries. The exact packages and hashes
+are in packaging/appimage-packages.txt. Extract with --appimage-extract to
+read usr/share/doc/inputbridge/Ubuntu and to replace compatible components.
+The host supplies glibc, OpenSSL 3 and standard desktop libraries.
+
+[AppImage type 2 runtime](https://github.com/AppImage/type2-runtime/tree/fedfad51acc2860b2916a1eef32ba4a500ff31ef)
+is distributed unmodified. Notices for the runtime, musl, libfuse,
+squashfuse, zlib and zstd are in usr/share/doc/inputbridge. The AppImage
+source supplement in the same GitHub release includes the launcher,
+packaging script, runtime sources and Ubuntu source packages. Use it
+together with the Linux and input engine sources listed above.
+
 ## OpenSSL
 
 The local macOS candidate statically links OpenSSL 3.6.3. Linux uses the

@@ -98,9 +98,9 @@ python3 packaging/build.py linux \
 
 如果使用 Ninja，可追加 `--ninja /path/to/ninja`。自定义 sysroot 可用多个 `--cmake-arg=-DNAME=value`。Linux 工件包含应用源码、内置核心及核心专用 Qt 库和平台插件。界面通过独立虚拟环境安装，系统提供基础运行库。请在目标发行版的干净环境检查 `ldd`，再以 `QT_QPA_PLATFORM=offscreen LD_DEBUG=libs local/engine/inputbridge-core --version` 检查核心加载路径。检查日志里 Core、Gui 等 Qt 库和平台插件的位置均位于 `engine/qt/`。实际 X11 使用、配对和双向切屏还要在图形会话验收。
 
-## Ubuntu 22.04 amd64 DEB
+## Ubuntu 22.04 / 24.04 amd64 DEB
 
-面向用户的[安装步骤](Installation.md#ubuntu-2204)。维护者在 Ubuntu 22.04 x86_64 上完成上面的原生构建后，使用 [Linux 源码补充包](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-linux-sources.zip) 里的 BUILD.md、打包脚本和声明。依赖清单见 `packaging/linux_deb.py`。构建时会核对两份界面依赖和 ICU 许可文本的 SHA-256，仅收集所需模块。系统提供 Python 3、python3-cryptography 和 X11 运行库。
+面向用户的[安装步骤](Installation.md#ubuntu-x11)。维护者在 Ubuntu 22.04 x86_64 上完成上面的原生构建后，使用 [Linux 源码补充包](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-linux-sources.zip) 里的 BUILD.md、打包脚本和声明。依赖清单见 `packaging/linux_deb.py`。构建时会核对两份界面依赖和 ICU 许可文本的 SHA-256，仅收集所需模块。系统提供 Python 3、python3-cryptography 和 X11 运行库。
 
 ```sh
 python3 -m pip download --dest wheels --no-deps --only-binary=:all: PySide6-Essentials==6.7.3 shiboken6==6.7.3
@@ -110,6 +110,18 @@ dpkg-deb --info dist/*.deb
 ```
 
 发布前用干净 Ubuntu 环境分别检查普通用户启动、中英文预览、X11 双节点共享、文件拖放、重装与卸载。检查包内文件清单、许可证和对应源码，禁止打包用户配置或自启项。
+
+## Linux AppImage
+
+从[发行页](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2)取得同版本 DEB、SHA256SUMS-linux 和 [AppImage 源码补充包](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-appimage-sources.zip)。按照其中 BUILD.md 准备 Type 2 运行时和 Ubuntu 软件包，在解压目录执行
+
+```sh
+python3 packaging/appimage.py --deb InputBridge-0.2.2-linux-amd64.deb \
+  --sha256 c4607eb06123b0cebbf685654b9f3af7206a6348c5fdcca364b29fb5fc153f91 \
+  --runtime runtime-x86_64 --packages debs --licenses . --out dist --date 2026-12-21
+```
+
+构建器验证 DEB、17 个运行时依赖与 AppImage 启动器的校验值。使用自行构建的 DEB 时，请复核输入后替换哈希。验收覆盖 Ubuntu 22.04 和 24.04 的 X11 会话。断网运行中英文预览，分别验证正常挂载和 `--appimage-extract-and-run`，检查双屏键鼠与原生拖放。另见[验收步骤](Launch.md)。
 
 ## 校验
 
