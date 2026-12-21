@@ -29,16 +29,16 @@ def render(slug, zh):
     url = lambda key,cn: URL + (page(key,cn) if cn or key!='index' else '')
     canonical = url(slug,zh)
     switch = page(slug,not zh)
-    title = pick('Share a keyboard, mouse and clipboard across computers', '跨屏共享键鼠、剪贴板与文件拖放')
-    intro = pick('Share a keyboard and mouse across Windows, macOS and Linux X11. Copy text, images and files over your LAN, tune scrolling on Mac and drag folders between Finder and Nautilus.',
-                 '开源局域网键鼠共享工具。Windows、macOS 和 Linux X11 跨机复制粘贴文字、图片和文件。Mac 可分开调节本机与跨屏滚轮方向，支持 Finder 与 Nautilus 双向拖放。')
+    title = pick('Open-source software KVM for Windows, macOS and Linux X11', '开源跨平台键鼠共享与文件拖放')
+    intro = pick('Share one keyboard, mouse and clipboard across Windows, macOS and Linux X11 over your LAN. Copy files between computers or drag them between Finder and Nautilus.',
+                 '在 Windows、macOS 和 Linux X11 之间共享键鼠与剪贴板。文字、图片和文件可跨机粘贴，Finder 与 Nautilus 支持双向拖放。局域网直传，无需账号。')
     labels = {
         'keyboard-mouse': ('Keyboard & mouse', '共享键鼠', 'Type where the pointer lands', '鼠标移到哪，就在哪打字'),
         'scrolling': ('Mac scrolling', 'Mac 滚轮', 'Smoothing and wheel direction', '平滑滚动，跨屏方向单独调'),
         'screenshots': ('Clipboard', '复制粘贴', 'Text, images, files and folders', '文字、图片、文件和文件夹'),
         'finder-nautilus': ('Drag & drop', '双向拖放', 'Finder ↔ Nautilus', 'Finder ↔ Nautilus'),
-        'large-files': ('Transfers', '拖放明细', 'Track progress and check originals', '查看进度和原件去向'),
-        'universal-control-linux': ('Layout', '多机布局', '2–8 computers · 3+ experimental', '2–8 台，3 台起为实验功能'),
+        'large-files': ('Transfers', '传输进度', 'Progress and saved files', '逐项核对文件和原件去向'),
+        'universal-control-linux': ('Layout', '多机布局', '2–8 computers · 3+ experimental', '双机共享，3–8 台为实验功能'),
     }
     guide_links = []
     for key, label in labels.items():
@@ -68,8 +68,11 @@ def render(slug, zh):
         <section id="guides"><h2>[[More guides|更多指南]]</h2><div class="links">{links}</div></section></main>'''
         structured = {'@type':'TechArticle','headline':title,'description':intro,'url':canonical,'inLanguage':lang,
                       'author':{'@type':'Organization','name':'InputBridge','url':REPO}}
+    if slug == 'index':
+        structured.update(sameAs=REPO, image=URL + pick('card-en.jpg', 'card-zh.jpg'),
+                          installUrl=canonical + '#start', softwareHelp={'@type':'WebPage', 'url':url('keyboard-mouse', zh)})
     structured['@context']='https://schema.org'
-    name = escape(title) + ' · InputBridge'
+    name = 'InputBridge · ' + escape(title) if slug == 'index' else escape(title) + ' · InputBridge'
     html = f'''<!doctype html>
 <html lang="{lang}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

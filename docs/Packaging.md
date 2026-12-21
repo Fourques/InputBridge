@@ -19,11 +19,11 @@ git -C ./deskflow-src rev-parse HEAD
 
 ## 编译输入核心专用 QtBase
 
-按[源码清单](../third_party/SOURCE-MATERIALS.json)下载 QtBase 官方归档。每个目标平台原生运行一次：
+下载 [QtBase 6.7.3 源码](https://download.qt.io/archive/qt/6.7/6.7.3/submodules/qtbase-everywhere-src-6.7.3.tar.xz)。脚本按[源码清单](../third_party/SOURCE-MATERIALS.json)校验。每台电脑各运行一次，按实际下载位置调整路径。
 
 ```sh
 python3 packaging/build_engine_qt.py \
-  --source /path/to/qtbase-everywhere-src-6.7.3.tar.xz \
+  --source "$HOME/Downloads/qtbase-everywhere-src-6.7.3.tar.xz" \
   --out ./local/engine-qt
 export QT_SDK_PREFIX="$PWD/local/engine-qt/sdk"
 ```
@@ -40,7 +40,7 @@ python3 packaging/build.py source --deskflow-checkout ./deskflow-src --out ./loc
 
 ## 生成 Mac 开发包
 
-在项目根目录用独立环境：
+先设置 OpenSSL 3 的安装路径。使用 Homebrew 的 openssl@3 时，运行 `export OPENSSL_PREFIX="$(brew --prefix openssl@3)"`。在项目根目录执行：
 
 ```sh
 python3 -m venv ./local/package-venv

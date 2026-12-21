@@ -16,7 +16,7 @@ def collect(api):
     referrers = api('/traffic/popular/referrers')
     releases = api('/releases/latest')
     downloads = {a['name']: a['download_count'] for a in releases['assets']}
-    installers = sum(n for f,n in downloads.items() if f.endswith(('.dmg','.deb','.AppImage','.msi')))
+    installers = sum(n for f,n in downloads.items() if f.lower().endswith(('.dmg','.deb','.appimage','.msi','.exe')))
     return dict(date=datetime.now(timezone.utc).date().isoformat(), tag=releases['tag_name'],
                 stars=repo['stargazers_count'], forks=repo['forks_count'], views=views, clones=clones,
                 referrers=referrers, downloads=downloads, installers=installers)
@@ -33,10 +33,9 @@ def report(data):
             f'<small>{escape(v["timestamp"][5:10])}</small></div>' for v in values)+'</div>'
     def rows(pairs):
         return ''.join(f'<p>{escape(name)} <strong>{n}</strong></p>' for name,n in pairs) or '<p>暂无记录</p>'
-    metrics = [('Stars',data['stars'],100),('仓库独立访客 · 14 天',data['views']['uniques'],1000),
-               ('独立克隆 · 14 天',data['clones']['uniques'],None),('本版安装包下载',data['installers'],100)]
-    cards=''.join(f'<div>{name}<b>{value}</b>'+ (f'阶段目标 {goal}' if goal else '含自动化任务')+'</div>'
-                  for name,value,goal in metrics)
+    metrics = [('Stars',data['stars']),('仓库独立访客 · 14 天',data['views']['uniques']),
+               ('独立克隆 · 14 天',data['clones']['uniques']),('本版安装包累计下载',data['installers'])]
+    cards=''.join(f'<div>{name}<b>{value}</b></div>' for name,value in metrics)
     return f"""<!doctype html><html lang="zh"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>InputBridge · GitHub</title>
 <style>body{{margin:5% auto;padding:0 6%;max-width:900px;font:16px/1.6 system-ui;color:#202023}}
@@ -50,7 +49,7 @@ strong{{float:right}}p{{color:#54545a;overflow-wrap:anywhere}}</style>
 <h2>来源网站 · 访问量</h2>{rows((r['referrer'],r['count']) for r in data['referrers'])}
 <h2>最新正式版 · 附件累计下载</h2>{rows(data['downloads'].items())}
 <p>GitHub 统计可能延迟。包含维护者验证下载。克隆、下载与实际使用人数不同。独立访客仅覆盖仓库，不含官网。</p>
-<p>另行人工复核目标：10 份有效反馈，1–3 位外部贡献者。统计不读取评论、账号或设备数据。</p></html>"""
+<p>访问与安装包下载的时间范围不同，不能据此计算安装转化率。</p></html>"""
 
 
 if __name__ == '__main__':

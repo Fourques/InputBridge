@@ -1,41 +1,41 @@
 <h1 align="center">InputBridge</h1>
-<p align="center"><strong>多台电脑，用起来像一台。</strong><br>Windows、macOS 和 Linux X11 共用一套键鼠和剪贴板。</p>
+<p align="center"><strong>一套键鼠，多台电脑。</strong><br>在 Windows、macOS 和 Linux X11 之间共享键鼠、剪贴板和文件。</p>
 
 <p align="center">
   <a href="https://fourques.github.io/InputBridge/index-zh.html#try">
-    <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/demo-zh.png">
-      <img src="docs/images/demo-zh.gif" alt="在 Mac 和 Linux 之间拖放图片、复制粘贴、跨屏打字，对比平滑和反向滚动" width="920">
-    </picture>
+    <img src="docs/images/desk.jpg" alt="一个指针穿过 Windows、Mac 和 Linux 三块屏幕。点击体验跨屏操作。" width="920">
   </a>
 </p>
 <p align="center">
   <a href="README.md">English</a> ·
   <a href="https://fourques.github.io/InputBridge/index-zh.html#try"><strong>在线体验</strong></a> ·
   <a href="#开始使用">安装</a> ·
-  <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.2">下载与源码</a>
+  <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.2">版本说明</a>
 </p>
 
-InputBridge 是开源的局域网键鼠共享工具（软件 KVM）。各台电脑独立运行应用，文件加密直传，无需账号或网盘。
+在 Mac 上复制截图，到 Windows 粘贴。把 Finder 里的项目文件夹拖到 Linux 工作站，传输时就能切回 Mac 继续工作。
 
-- **[键鼠](https://fourques.github.io/InputBridge/index-zh.html#try-keys)**　鼠标移过屏幕边缘，就能在另一台电脑打字、拖选和滚动。
-- **[滚轮](https://fourques.github.io/InputBridge/index-zh.html#try-wheel)**　Mac 主控时，本机和跨屏方向分开调。平滑滚动只作用于本机鼠标，触控板手感不变。
-- **[剪贴板](https://fourques.github.io/InputBridge/screenshots-zh.html)**　文字、截图、文件和文件夹都能跨机粘贴。文字随键鼠共享，图片和文件可单独开启共享。
-- **[拖放](https://fourques.github.io/InputBridge/finder-nautilus-zh.html)**　从 Finder 拖到 Nautilus，或反向拖回。松手后即可回屏，接收端显示进度。
+InputBridge 是开源的局域网键鼠共享工具（软件 KVM）。鼠标跨屏，键盘跟随。文件在配对设备间加密直传，无需账号或网盘。
+
+<details>
+<summary>查看动图 · 跨屏输入、滚动、复制与拖放</summary>
+
+<img src="docs/images/demo-zh.gif" alt="查看动图 · 跨屏输入、滚动、复制与拖放" width="920">
+</details>
 
 ## 开始使用
 
-**[下载 Windows x64 安装包](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-windows-x64.exe)** · [校验值与源码](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2)
+**[v0.2.2 源码包](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-source.tar.gz)** · [校验文件](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/SHA256SUMS)
 
-Windows 安装包未签名，仅为当前用户安装。Mac 和 Linux 桌面版需从源码构建。
-
-| 系统 | 桌面版 | 只传文件和图片 |
+| 系统 | 桌面版 | 仅传文件与图片 |
 | --- | --- | --- |
-| macOS · Apple Silicon | [构建 Mac 版](docs/Packaging.md) | [Homebrew](docs/Installation.md#homebrew--apple-silicon-mac) 或 [Python](docs/Installation.md#先试文件和图片) |
-| Linux · GNOME X11 | [构建 Linux 版](docs/Packaging.md#生成-linux-x11-开发包) | [Python](docs/Installation.md#先试文件和图片) |
-| Windows x64 | [Windows 安装与构建](docs/Windows.md) | [PowerShell](docs/Windows.md#file-sharing) |
+| Windows x64 | [下载安装包](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-windows-x64.exe) · [未签名，安装前校验](docs/Windows.md) | [PowerShell](docs/Windows.md#file-sharing) |
+| macOS · Apple Silicon | [从源码构建](docs/Installation.md#macos) | [Homebrew](docs/Installation.md#homebrew--apple-silicon-mac) 或 [Python](docs/Installation.md#先试文件和图片) |
+| Linux · GNOME X11 | [从源码构建](docs/Installation.md#linuxgnome--x11) | [Python](docs/Installation.md#先试文件和图片) |
 
-在可信局域网内用一次性邀请[配对设备](docs/Installation.md#首次连接)。主控按桌面位置[排列屏幕](docs/MultiDevice.md)，其他电脑选择「跟随这台电脑的键鼠」。3–8 台布局仍属实验功能。
+**共享键鼠和文字需要桌面版。** 在两台电脑上安装，用一次性邀请[配对](docs/Installation.md#首次连接)，再按实际位置[排列屏幕](docs/MultiDevice.md)。3–8 台布局为实验功能。
+
+**[Mac 滚轮](https://fourques.github.io/InputBridge/index-zh.html#try-wheel)** · Mac 和远端电脑的滚轮方向可以分别设置。本机平滑滚动可调速度、步长和缓动，保留触控板原有手感。
 
 <details>
 <summary><strong>查看应用界面与多机布局</strong></summary>
@@ -47,9 +47,9 @@ Windows 安装包未签名，仅为当前用户安装。Mac 和 Linux 桌面版�
 
 ## 复制还是移动？
 
-**复制粘贴保留原件。** 传输完成后再粘贴。Windows 用这种方式传文件。
+**[复制粘贴](https://fourques.github.io/InputBridge/screenshots-zh.html)** 保留原件。文字、图片、文件和文件夹都能跨机粘贴。Windows 通过复制粘贴传文件。请等文件接收完成后再粘贴。
 
-**拖放可以移动原件。** Finder 与 Nautilus（X11）之间，目标确认保存后，原件可能移入废纸篓。只接受副本的应用会保留原件。在托盘「上次拖放明细」逐项查看，遇到「未确认」请先核对两端。Wayland 暂不支持原生拖放。
+**[双向拖放](https://fourques.github.io/InputBridge/finder-nautilus-zh.html)** 支持 Finder 与 Nautilus（X11）。目标确认保存后，原件可能移入废纸篓。只接受副本的应用会保留原件。在托盘「上次拖放明细」逐项查看，遇到「未确认」请先核对两端。Wayland 暂不支持原生拖放。
 
 **[隐私](SECURITY.md)**　文件和图片可能在粘贴前发往所有直接配对的设备。复制敏感内容前，请关闭键鼠和文件共享或退出应用。
 

@@ -47,20 +47,27 @@ The file channel is independent of input sharing. When enabled, it can send a co
 
 ## 3. Build for keyboard, mouse and drag and drop
 
-Build on each target OS. Use [the complete build recipe](Packaging.md) for dependencies, toolchain flags and local signing. The commands below summarize the common steps. Use fresh output directories.
+For keyboard sharing, build on **each Mac and Linux computer**. Windows users can use the [x64 installer](Windows.md). Homebrew and the Python app alone share files and images only.
+
+Extract [InputBridge 0.2.2](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-source.tar.gz) and open a terminal in the extracted folder. Use Python 3.11 and fresh output directories. The build includes a modified Deskflow core. You do not need to install or run Deskflow separately.
 
 - **macOS arm64** requires the Apple C++ and Swift toolchains, CMake, Ninja, Git, OpenSSL 3 development files and the Python packaging dependencies.
 - **Linux x86_64** requires an X11 session, C++ compiler, CMake, Ninja, Git, pkg-config, patchelf, OpenSSL 3 and the X11, XTest, XCB, XKB, xkbcommon-x11, xkbregistry and D-Bus development libraries.
 
-Download the [QtBase 6.7.3 source archive](https://download.qt.io/archive/qt/6.7/6.7.3/submodules/qtbase-everywhere-src-6.7.3.tar.xz). Set `QT_ARCHIVE` to its path. The build verifies its checksum and compiles a private Qt runtime for the core.
+Download the [QtBase 6.7.3 source archive](https://download.qt.io/archive/qt/6.7/6.7.3/submodules/qtbase-everywhere-src-6.7.3.tar.xz). The commands below assume the archive is in `~/Downloads`. Adjust the path if needed. The build checks the archive and compiles a private Qt runtime.
 
 ```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.lock.txt
+export QT_ARCHIVE="$HOME/Downloads/qtbase-everywhere-src-6.7.3.tar.xz"
 git clone --branch v1.27.0 https://github.com/deskflow/deskflow.git deskflow-src
 .venv/bin/python packaging/build_engine_qt.py --source "$QT_ARCHIVE" --out local/engine-qt
 export QT_SDK_PREFIX="$PWD/local/engine-qt/sdk"
 ```
 
-**On the Mac**, set `OPENSSL_PREFIX` to the OpenSSL 3 development prefix containing static libraries. Use this local build on your own Mac only. The default build uses an ad hoc signature. For repeat upgrades, see [local signing](Packaging.md#本机免费固定签名).
+### macOS · Apple Silicon
+
+Set `OPENSSL_PREFIX` to the OpenSSL 3 prefix containing the static libraries. For Homebrew OpenSSL, run `export OPENSSL_PREFIX="$(brew --prefix openssl@3)"`. Use this local build on your own Mac only. The default build uses an ad hoc signature. For repeat upgrades, see [local signing](Packaging.md#本机免费固定签名).
 
 ```sh
 .venv/bin/python -m pip install -r packaging/requirements-macos.lock.txt
@@ -71,7 +78,9 @@ export QT_SDK_PREFIX="$PWD/local/engine-qt/sdk"
 
 Quit the source app before opening `local/mac/dist/InputBridge.app`. Grant Accessibility to the copy you intend to run. Approve local network access if macOS prompts you.
 
-**On Linux**, build and start from the unpacked development directory.
+### Linux · GNOME X11
+
+Run these commands from the same source folder after building QtBase.
 
 ```sh
 .venv/bin/python packaging/build.py linux --deskflow-checkout deskflow-src \
@@ -82,21 +91,23 @@ python3 -m venv .venv
 ./packaging/start-linux.sh
 ```
 
-Native packages use separate profiles. Pair them again. Quit any other keyboard-sharing tool before enabling input.
+### Connect the desktop apps
 
-1. On the Mac, choose **排列** (Arrange), add the Linux screen if needed, position it beside the Mac and click **应用** (Apply).
-2. On Linux, open the Mac device menu and choose **Use this device’s keyboard and mouse**.
-3. Enable **键鼠共享** (Input sharing) on both. Cross the edge and return before trying a drop.
-4. Drag a disposable file from Finder into an empty Nautilus folder. A confirmed move can send the original to Trash. Check **上次拖放明细** (Last drop) in the tray menu before deleting anything.
+[Pair both computers](#2-pair-two-computers) if you have not already paired these profiles. Quit other keyboard-sharing tools before enabling input.
+
+1. On the computer with the keyboard, choose **Arrange**, position the other screen and click **Apply**.
+2. On the other computer, open the first computer’s menu and select **Use this device’s keyboard and mouse**.
+3. Enable **Input sharing** on both. Move the pointer across the shared edge, type a line, then move back.
+4. To test files, enable **File sharing** and copy a small image. Paste once it arrives. For [Finder ↔ Nautilus](https://fourques.github.io/InputBridge/finder-nautilus.html), try dragging a disposable copy. A confirmed move can send the original to Trash.
 
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
 | File sharing works but the pointer stops at the edge | Confirm both native packages are running, the Mac has Accessibility permission, the layout was applied and Linux uses X11. |
-| A paired device is offline | Try **重新连接** (Reconnect). The default file port is TCP 24820 on each device. The controller also listens on TCP 24830 for input. Limit access to intended peers. |
+| A paired device is offline | Try **Reconnect**. The default file port is TCP 24820 on each device. The controller also listens on TCP 24830 for input. Limit access to intended peers. |
 | The wrong network interface is selected | Pass `--address` with the reachable LAN IPv4 address and pair again. This changes the advertised address. The file listener still binds all IPv4 interfaces. |
-| The wheel reverses on the other screen | On the Mac choose **⋯ → 鼠标滚轮 → 跨屏反向** and adjust the affected axis. |
+| The wheel reverses on the other screen | On the Mac choose **⋯ → Mouse wheel → Reverse remotely** and adjust the affected axis. |
 | A browser image will not paste | Use Copy Image. A link or app-private clipboard object may contain no image bytes. |
 | A file with the same name exists | Use the file manager’s conflict dialog. Check the last drop for each item and inspect both folders if any result is unknown. |
 

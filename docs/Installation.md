@@ -2,9 +2,9 @@
 
 [中文首页](../README.zh-CN.md) · [English guide](Quickstart.md) · [v0.2.2 源码](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2)
 
-- **只传文件和图片**：使用下方的 Homebrew 文件版或 [Python 版](#先试文件和图片)。
-- **共用键鼠、跨屏拖放**：直接在 Mac 和 Linux X11 上[构建桌面版](Packaging.md)，再按下方系统说明启动并[配对](#首次连接)。
-- **Windows x64** 可直接安装未签名的桌面版。参见 [Windows 桌面版与 PowerShell 文件共享](Windows.md)。
+共享键鼠和文字需要桌面版。Windows x64 可[下载安装包并校验](Windows.md)，[Mac](#macos) 和 [Linux X11](#linuxgnome--x11) 需从源码构建。两端安装后，按[首次连接](#首次连接)配对。
+
+只传文件和图片，可用 [Homebrew](#homebrew--apple-silicon-mac) 或 [Python](#先试文件和图片)。
 
 应用默认跟随系统语言，支持 `--language zh` 和 `--language en`。
 
@@ -39,16 +39,16 @@ python3 -m venv .venv
 
 ## macOS
 
-1. 在 Apple Silicon Mac 上构建后，从输出的 `dist/InputBridge.app` 或解压本地 ZIP 获得应用。默认开发包使用临时签名，也可配置[本机固定签名](Packaging.md#本机免费固定签名)，仅供本地验证；公开分发前还要走 Developer ID 签名和 Apple 公证。遇到系统阻止请先核对包及签名，勿关闭系统保护。
+1. 在 Apple Silicon Mac 上解压 [v0.2.2 源码](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-source.tar.gz)，从[准备工具与依赖](Packaging.md#工具和输入)开始，编译 QtBase，再[构建 Mac 应用](Packaging.md#生成-mac-开发包)。完成后打开 `local/macos-review/dist/InputBridge.app`。仅供本机使用，反复升级可配置[固定签名](Packaging.md#本机免费固定签名)。
 2. 打开一次应用，在「系统设置 → 隐私与安全性 → 辅助功能」为这份应用开启权限。部分系统把此项称为「设备控制和数据访问」。使用文件配对若遇到本地网络请求，按系统提示确认。重新编译的临时签名包可能需要重新授权。
 3. 默认配置保存在 `~/Library/Application Support/InputBridge/`。只测试 UI 时用构建说明里的 `--preview`；它用临时配置，不启用键鼠、不读系统剪贴板。
 
 ## Linux（GNOME / X11）
 
-下列步骤适用于构建得到的开发 `-linux-…-local.tar.gz`，不是通用安装包。解压到个人目录（密钥和缓存不应在多人可读目录），在已登录的 **X11** 图形桌面内执行：
+在 Linux x86_64 上解压 [v0.2.2 源码](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-source.tar.gz)，从[准备工具与依赖](Packaging.md#工具和输入)开始，编译 QtBase，再[构建 Linux 桌面版](Packaging.md#生成-linux-x11-开发包)。登录 GNOME X11，在源码根目录运行：
 
 ```sh
-cd InputBridge-0.2.2-linux-x86_64
+cd local/linux-review/InputBridge-0.2.2-linux-x86_64
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock.txt
 ./packaging/start-linux.sh

@@ -8,15 +8,15 @@
 
 **GitHub About**
 
-> Open-source software KVM for Windows, macOS and Linux X11. Share one keyboard and mouse, copy text, images and files over your LAN, and drag folders between Finder and Nautilus. Tune wheel direction and smooth scrolling on Mac.
+> Share a keyboard, mouse and clipboard across Windows, macOS and Linux X11. Open-source software KVM with Finder ↔ Nautilus drag and drop.
 
 **English**
 
-> Use your computers as if they were one. Move the pointer across a screen edge and keep typing. Copy a paragraph, a screenshot or an entire folder on one computer and paste it on another. Drag files directly between Finder and Nautilus. With a Mac in control, adjust local and remote wheel direction independently. InputBridge works over your LAN on Windows, macOS and Linux X11, with no cloud account.
+> Move the pointer from your Mac to a Linux workstation and keep typing. Paste screenshots and folders across computers, or drag files directly between Finder and Nautilus. InputBridge shares one keyboard and mouse over a local network. Windows x64, macOS and Linux X11 are supported. On Windows, transfer files with copy and paste.
 
 **简体中文**
 
-> 多台电脑，用起来像一台。InputBridge 让 Windows、macOS 和 Linux X11 共用一套键鼠。鼠标移过去，键盘就跟过去。文字、图片和文件都能跨机复制粘贴，Finder 和 Nautilus 之间还能双向拖放。用 Mac 主控时，可以分开调整本机和跨屏滚轮方向，单独开启本机平滑滚动。文件在局域网内加密直传，无需账号或网盘。
+> InputBridge 让 Windows、macOS 和 Linux X11 共用一套键鼠和剪贴板。鼠标移到哪台电脑，就在哪台输入。文字、截图和文件可以跨机粘贴，Finder 与 Nautilus 之间还能双向拖放。文件在局域网内加密直传，无需账号。
 
 **Demo** · [Try it in your browser](https://fourques.github.io/InputBridge/#try) · [在线体验键鼠、滚轮与拖放](https://fourques.github.io/InputBridge/index-zh.html#try)
 
@@ -34,15 +34,15 @@ Describe native drag and drop specifically as Finder ↔ Nautilus on macOS and L
 
 ## Directory checks
 
-Policies checked on 2026-12-14. Recheck current rules before submitting. Search for an existing entry and pending suggestions first.
+Directory notes updated on 2026-12-21. Recheck current rules before submitting. Search for an existing entry and pending suggestions first.
 
 | Destination | Next check |
 | --- | --- |
 | [AlternativeTo](https://alternativeto.net/faq/) | Verify the submitter's email, select Windows, macOS and Linux, and use English text without links or contact details in the description. Update the language and version sentence to match the release. |
 | [OpenAlternative](https://openalternative.co/about) | The directory focuses on alternatives to proprietary products. Describe the overlap with Synergy as LAN keyboard and mouse sharing. Limit the claim to the tested pair. The [submission form](https://openalternative.co/submit) requires sign-in. Check its current fields and terms before proceeding. |
 | [Awesome Linux Software](https://github.com/luong-komorebi/Awesome-Linux-Software/blob/master/CONTRIBUTING.md) | Repository archived. If reopened, place one entry under **Remote Desktop**, alongside Barrier, alphabetized between Connections and PushBullet if the order holds. Link the open-source icon to the repository and the name to the setup guide. |
-| [Awesome Mac](https://github.com/jaywcjlove/awesome-mac/blob/master/docs/CONTRIBUTING.md) | [Four-language submission #5929](https://github.com/jaywcjlove/awesome-mac/pull/5929). Check the live status before suggesting updates. |
-| [Open Source macOS Apps](https://github.com/serhii-londar/open-source-mac-os-apps/blob/master/PULL_REQUEST_TEMPLATE.md) | Wait until the repository reaches the five-star minimum. Submit one entry in `applications.json`. |
+| [Awesome Mac](https://github.com/jaywcjlove/awesome-mac/blob/master/docs/CONTRIBUTING.md) | [Four-language submission #5929](https://github.com/jaywcjlove/awesome-mac/pull/5929). Merged on 2026-12-16. Check the existing entry before proposing a correction. |
+| [Open Source macOS Apps](https://github.com/serhii-londar/open-source-mac-os-apps/blob/master/PULL_REQUEST_TEMPLATE.md) | The five-star minimum was met on the last check. Check for duplicates and follow the [contribution guide](https://github.com/serhii-londar/open-source-mac-os-apps/blob/master/CONTRIBUTING.md) for one alphabetical entry in `applications.json`. |
 
 ## Package channels
 

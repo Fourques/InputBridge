@@ -3,39 +3,39 @@
 
 <p align="center">
   <a href="https://fourques.github.io/InputBridge/#try">
-    <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/demo-en.png">
-      <img src="docs/images/demo-en.gif" alt="Drag a photo from Mac to Linux, paste a copy back, type across screens and compare smooth and reversed scrolling" width="920">
-    </picture>
+    <img src="docs/images/desk.jpg" alt="One pointer across Windows, Mac and Linux. Open the interactive demo." width="920">
   </a>
 </p>
 <p align="center">
   <a href="README.zh-CN.md">简体中文</a> ·
   <a href="https://fourques.github.io/InputBridge/#try"><strong>Try the demo</strong></a> ·
   <a href="#get-started">Install</a> ·
-  <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.2">Downloads</a>
+  <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.2">Release notes</a>
 </p>
 
-InputBridge is an open-source software KVM. Each computer runs its own apps. Files travel directly over your LAN through an encrypted connection. No account or cloud storage required.
+Copy a screenshot on your Mac and paste it on Windows. Drag a project folder from Finder to your Linux workstation, then move the pointer back while the files transfer.
 
-- **[Keyboard & mouse](https://fourques.github.io/InputBridge/#try-keys)** · Move past a screen edge to type, select text and scroll on the next computer.
-- **[Scrolling](https://fourques.github.io/InputBridge/#try-wheel)** · Set wheel direction separately on your Mac and the computers it controls. Smooth the Mac mouse wheel without changing trackpad gestures.
-- **[Clipboard](https://fourques.github.io/InputBridge/screenshots.html)** · Paste text, screenshots, files and folders across computers. Input sharing includes text. Images and files have their own switch.
-- **[Drag & drop](https://fourques.github.io/InputBridge/finder-nautilus.html)** · Drag between Finder and Nautilus in either direction. Move the pointer back while the receiving screen shows progress.
+InputBridge is an open-source software KVM. Move the pointer across a screen edge and your keyboard follows. Files travel directly between paired computers over an encrypted connection on your LAN. No account required.
+
+<details>
+<summary>Watch the demo · typing, scrolling, copy and paste, drag and drop</summary>
+
+<img src="docs/images/demo-en.gif" alt="Watch the demo · typing, scrolling, copy and paste, drag and drop" width="920">
+</details>
 
 ## Get started
 
-**[Download for Windows x64](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-windows-x64.exe)** · [Checksums and source](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2)
+**[v0.2.2 source archive](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-source.tar.gz)** · [Checksums](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/SHA256SUMS)
 
-The Windows installer is unsigned and installs for the current user. Build the desktop app from source on macOS or Linux.
-
-| Platform | Desktop build | Files and images only |
+| Platform | Desktop app | Files and images only |
 | --- | --- | --- |
-| macOS · Apple Silicon | [Mac build](docs/Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop) | [Homebrew](docs/Quickstart.md#homebrew-on-apple-silicon) or [Python](docs/Quickstart.md#1-preview-the-workspace) |
-| Linux · GNOME on X11 | [Linux build](docs/Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop) | [Python](docs/Quickstart.md#1-preview-the-workspace) |
-| Windows x64 | [Windows setup](docs/Windows.md) | [PowerShell](docs/Windows.md#file-sharing) |
+| Windows x64 | [Download installer](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-windows-x64.exe) · [Unsigned, verify before installing](docs/Windows.md) | [PowerShell](docs/Windows.md#file-sharing) |
+| macOS · Apple Silicon | [Build from source](docs/Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop) | [Homebrew](docs/Quickstart.md#homebrew-on-apple-silicon) or [Python](docs/Quickstart.md#1-preview-the-workspace) |
+| Linux · GNOME X11 | [Build from source](docs/Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop) | [Python](docs/Quickstart.md#1-preview-the-workspace) |
 
-[Pair on a trusted LAN](docs/Quickstart.md#2-pair-two-computers) with a one-time invite. [Arrange the screens](docs/MultiDevice.md) on the computer with your keyboard and mouse, then select it on the others. Layouts with 3–8 computers are experimental.
+**Use the desktop app for keyboard, mouse and text sharing.** Install it on both computers, [pair with a one-time invite](docs/Quickstart.md#2-pair-two-computers) and arrange your screens to match your desk. Layouts with 3–8 computers are experimental.
+
+**[Mac scrolling](https://fourques.github.io/InputBridge/#try-wheel)** · Set local and remote wheel direction independently. Adjust speed, step and easing on the Mac without changing trackpad gestures.
 
 <details>
 <summary><strong>See the app and multi-computer layout</strong></summary>
@@ -47,9 +47,9 @@ A drag crosses one edge between directly paired neighbors.
 
 ## Copy or move?
 
-**Copy and paste keeps the original.** Paste once the transfer finishes. Use this method on Windows.
+**[Copy and paste](https://fourques.github.io/InputBridge/screenshots.html)** keeps the original. Share text, images, files and folders. Wait for files to arrive before pasting. Use this method on Windows.
 
-**A drop can move the original.** Between Finder and Nautilus (X11), a confirmed save can send the original to Trash. Copy-only apps leave it in place. Check each item in **Last drop** in the tray. If a save is unconfirmed, check both computers. Native drops require X11 on Linux and do not work on Wayland.
+**[Drag and drop](https://fourques.github.io/InputBridge/finder-nautilus.html)** works both ways between Finder and Nautilus (X11). A confirmed move can send the original to Trash. Copy-only apps leave it in place. Check each item in **Last drop** in the tray. If a save is unconfirmed, check both computers. Native drops require X11 on Linux and do not work on Wayland.
 
 **[Privacy](SECURITY.md)** · Files and images may reach every directly paired computer before you paste. Turn off both sharing switches or quit before copying sensitive data.
 

@@ -1,9 +1,9 @@
 <main>
 <section class="hero">
   <div class="platform-line">Windows <span>·</span> macOS <span>·</span> Linux X11</div>
-  <h1>[[One desk.|多台电脑，]]<wbr>[[ One cursor|用起来像一台]]<em>[[.|。]]</em></h1>
-  <p>[[Share a keyboard, mouse and clipboard. Drag files between Mac and Linux.|一套键鼠，共用剪贴板。<wbr><span>Mac 和 Linux</span> 之间还能直接拖放文件。]]</p>
-  <div class="actions"><a class="solid" href="#start">[[Get started|开始使用]]</a><a href="#try" id="play"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11L13 8Z"/></svg>[[See it in action|看演示]]</a></div>
+  <h1>[[One desk.|一套键鼠，]]<wbr>[[ One cursor|多台电脑]]<em>[[.|。]]</em></h1>
+  <p>[[Share a keyboard, mouse and clipboard across computers. <br>Drag entire folders between Mac and Linux.|文字、图片和文件，跨机复制粘贴。<br>在 <span>Mac 和 Linux</span> 之间，文件夹也能直接拖放。]]</p>
+  <div class="actions"><a class="solid" href="#start">[[Get InputBridge|下载与安装]]</a><a href="#try" id="play"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11L13 8Z"/></svg>[[Play demo|看演示]]</a></div>
 </section>
 <section id="try" aria-label="[[Interactive simulation|交互模拟]]">
   <div class="scenes" role="group" aria-label="[[Choose a demo|选择演示]]">
@@ -64,21 +64,20 @@
   <figure><img alt="[[InputBridge layout with a Linux workstation left of a Mac|InputBridge 屏幕布局，左侧为 Linux 工作站，右侧为 Mac]]" loading="lazy" width="556" height="389" src="[[workspace-en.png|workspace.png]]"></figure>
 </section>
 <section class="start" id="start">
-  <div>
-    <h2>[[Get started|开始使用]]</h2>
-    <p>[[Encrypted transfers over your LAN. No account required.|局域网加密直传，无需账号。]]</p>
-    <a class="solid" href="@@windows">[[Download for Windows|下载 Windows 版]] · x64</a>
-    <p class="release-info">v@@version · [[Unsigned|未签名]] · <a href="@@repo/blob/main/docs/Windows.md">[[Verify|校验]]</a> · <a href="@@source">[[Source|源码]]</a></p>
+  <div class="install-intro">
+    <h2>[[Get InputBridge|下载与安装]]</h2>
+    <p>[[Install on both computers, then <a href="keyboard-mouse.html">pair them on your LAN</a>. No account required.|在两台电脑上安装，<a href="keyboard-mouse-zh.html">局域网配对</a>，无需账号。]]</p>
+    <div class="release-info">v@@version · <a href="@@source">[[Source archive|源码包]]</a> · <a href="@@repo/blob/main/docs/Windows.md">[[Verify installer|安装包校验]]</a></div>
   </div>
-  <div class="steps">
-    <h3>[[Build from source|从源码构建]]</h3>
-    <div class="systems">
-      <a href="@@repo/blob/main/docs/[[Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop|Packaging.md#生成-mac-开发包]]">macOS <small>Apple Silicon</small></a>
-      <a href="@@repo/blob/main/docs/[[Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop|Packaging.md#生成-linux-x11-开发包]]">Linux <small>GNOME X11</small></a>
-    </div>
-    <p>[[Files and images only|仅传文件和图片]] <span><a href="@@repo/blob/main/docs/[[Quickstart.md|Installation.md]]">Python</a> · <a href="https://github.com/Fourques/homebrew-inputbridge">Homebrew</a></span></p>
+  <div class="systems">
+    <a href="@@windows"><span>Windows <small>x64</small></span><strong>[[Installer · unsigned|安装包 · 未签名]]</strong></a>
+    <a href="@@repo/blob/main/docs/[[Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop|Installation.md#macos]]"><span>macOS <small>Apple Silicon</small></span><strong>[[Build from source|从源码构建]]</strong></a>
+    <a href="@@repo/blob/main/docs/[[Quickstart.md#3-build-for-keyboard-mouse-and-drag-and-drop|Installation.md#linuxgnome--x11]]"><span>Linux <small>GNOME X11</small></span><strong>[[Build from source|从源码构建]]</strong></a>
+  </div>
+  <div class="file-edition"><span>[[Files and images only · no keyboard or mouse sharing|仅传文件和图片，不含键鼠共享]]</span>
+    <span><a href="@@repo/blob/main/docs/[[Quickstart.md#1-preview-the-workspace|Installation.md#先试文件和图片]]">Python</a> · <a href="@@repo/blob/main/docs/[[Quickstart.md#homebrew-on-apple-silicon|Installation.md#homebrew--apple-silicon-mac]]">Homebrew</a></span>
   </div>
 </section>
-<aside>[[Copied files and images may reach every directly paired computer before you paste. Turn off both sharing switches before copying sensitive content.|文件和图片在粘贴前就可能传给所有直接配对的电脑。复制敏感内容前，请先关闭两项共享。]] <a href="@@repo/blob/main/SECURITY.md">[[Privacy|隐私说明]]</a></aside>
+<aside>[[Copied files and images may reach every directly paired computer before you paste. Turn off both sharing switches before copying sensitive content.|复制的文件和图片可能在粘贴前发往所有直接配对的电脑。复制敏感内容前，请先关闭键鼠和文件共享。]] <a href="@@repo/blob/main/SECURITY.md">[[Privacy|隐私说明]]</a></aside>
 </main>
 <script src="demo.js" defer></script>
