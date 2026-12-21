@@ -31,6 +31,8 @@ PUBLIC_FILES = (
     'assets/InputBridge.icns', 'assets/InputBridge.ico', 'scripts/smoke_two_nodes.py', 'scripts/render_demo.py',
     'docs/Installation.md', 'docs/MultiDevice.md', 'docs/Packaging.md', 'docs/Release.md', 'docs/Scroll.md',
     'docs/Licensing.md', 'docs/Windows.md', 'docs/Design.md', 'docs/Quickstart.md',
+    'scripts/render_readme.cjs', 'docs/images/demo-en.gif', 'docs/images/demo-zh.gif',
+    'docs/images/demo-en.png', 'docs/images/demo-zh.png',
     'docs/images/workspace.png', 'docs/images/handoff.png', 'docs/images/handoff.gif', 'docs/images/desk.jpg',
     'docs/images/cover.png', 'docs/images/workspace-en.png', 'docs/Distribution.md', 'docs/CHANGELOG.md',
 )

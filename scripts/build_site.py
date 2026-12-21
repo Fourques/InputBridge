@@ -33,14 +33,20 @@ def render(slug, zh):
     intro = pick('Share a keyboard and mouse across Windows, macOS and Linux X11. Copy text, images and files over your LAN, tune scrolling on Mac and drag folders between Finder and Nautilus.',
                  '开源局域网键鼠共享工具。Windows、macOS 和 Linux X11 跨机复制粘贴文字、图片和文件。Mac 可分开调节本机与跨屏滚轮方向，支持 Finder 与 Nautilus 双向拖放。')
     labels = {
-        'keyboard-mouse': ('Keyboard and mouse', '共享键鼠'),
-        'scrolling': ('Mac wheel direction and smoothing', 'Mac 滚轮方向与平滑滚动'),
-        'finder-nautilus': ('Drag between Mac and Linux', 'Mac 与 Linux 双向拖放'),
-        'screenshots': ('Copy text, images and files', '复制粘贴文字、图片和文件'),
-        'universal-control-linux': ('Supported systems and layouts', '系统与多机布局'),
-        'large-files': ('Large transfers', '大文件传输'),
+        'keyboard-mouse': ('Keyboard & mouse', '共享键鼠', 'Type where the pointer lands', '鼠标移到哪，就在哪打字'),
+        'scrolling': ('Mac scrolling', 'Mac 滚轮', 'Smoothing and wheel direction', '平滑滚动，跨屏方向单独调'),
+        'screenshots': ('Clipboard', '复制粘贴', 'Text, images, files and folders', '文字、图片、文件和文件夹'),
+        'finder-nautilus': ('Drag & drop', '双向拖放', 'Finder ↔ Nautilus', 'Finder ↔ Nautilus'),
+        'large-files': ('Transfers', '拖放明细', 'Track progress and check originals', '查看进度和原件去向'),
+        'universal-control-linux': ('Layout', '多机布局', '2–8 computers · 3+ experimental', '2–8 台，3 台起为实验功能'),
     }
-    links = ''.join(f'<a href="{page(k,zh)}">{escape(labels[k][zh])}</a>' for k in GUIDES if k!=slug)
+    guide_links = []
+    for key, label in labels.items():
+        if key == slug:
+            continue
+        detail = f'<span>{escape(label[2+zh])}</span>' if slug == 'index' else ''
+        guide_links.append(f'<a href="{page(key,zh)}">{escape(label[zh])}{detail}</a>')
+    links = ''.join(guide_links)
     if slug == 'index':
         main = (SITE/'index.html').read_text(encoding='utf-8').replace('@@guides', links)
         main = main.replace('@@source', SOURCE).replace('@@version', RELEASE).replace('@@windows', WINDOWS)
@@ -83,7 +89,7 @@ def render(slug, zh):
 <body>
 <nav aria-label="[[Main|主导航]]">
 <a class="logo" href="{home}"><img alt="" src="mark.png">InputBridge</a>
-<div><a href="{home}#features">[[Features|功能]]</a><a href="{home}#guides">[[Guides|指南]]</a><a href="{REPO}">GitHub</a><a class="lang" href="{switch}" lang="{pick('zh-Hans','en')}">[[中文|EN]]</a></div></nav>
+<div><a href="{home}#features">[[Features|功能]]</a><a href="{home}#start">[[Download|下载]]</a><a href="{REPO}">GitHub</a><a class="lang" href="{switch}" lang="{pick('zh-Hans','en')}">[[中文|EN]]</a></div></nav>
 {main}
 <footer><span>InputBridge · GPL-3.0-or-later</span><a href="{REPO}/releases/tag/v{RELEASE}">[[Release notes|发行说明]]</a>
 <a href="{REPO}/issues">[[Help and feedback|问题反馈]]</a><a href="{REPO}">GitHub ↗</a></footer>

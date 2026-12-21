@@ -27,7 +27,7 @@
 | Category | Software KVM · keyboard and mouse sharing |
 | Tags | windows, macos, linux, x11, software-kvm, keyboard-sharing, mouse-sharing, clipboard-sharing, drag-and-drop, file-transfer |
 | License | Free and open source. [GPL-3.0-or-later](../LICENSE) for the application. [Third-party terms](../THIRD_PARTY_NOTICES.md) apply to bundled components. |
-| Media | [Three-screen desk](images/desk.jpg) · [Desktop UI](images/workspace.png) · [Illustrated file transfer](images/handoff.gif) · [English card](../site/card-en.jpg) · [中文分享图](../site/card-zh.jpg) |
+| Media | [Three-screen desk](images/desk.jpg) · [Desktop UI](images/workspace.png) · [Demo GIF](images/demo-en.gif) · [中文动图](images/demo-zh.gif) · [English card](../site/card-en.jpg) · [中文分享图](../site/card-zh.jpg) |
 | Privacy | With file sharing enabled, copied files and images can reach **all directly paired peers** before paste. [Pairing and privacy](../SECURITY.md) |
 
 Describe native drag and drop specifically as Finder ↔ Nautilus on macOS and Linux X11. Use copy and paste for Windows. Do not advertise Wayland or multi-hop drag. See [transfer behavior](../README.md#copy-or-move).

@@ -1,44 +1,33 @@
 <h1 align="center">InputBridge</h1>
-<p align="center"><strong>多台电脑，用起来像一台。</strong><br>共用一套键鼠，跨机复制粘贴文字、图片和文件。</p>
-<p align="center">
-  <a href="README.md">English</a> ·
-  <a href="https://fourques.github.io/InputBridge/index-zh.html#try"><strong>在线体验键鼠、滚轮与拖放</strong></a> ·
-  <a href="#开始使用">开始使用</a> ·
-  <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.2">下载与源码</a>
-</p>
-
-InputBridge 是开源的局域网键鼠共享工具（软件 KVM），支持 **Windows、macOS 和 Linux X11**。每台电脑用自己的屏幕、运行自己的应用。鼠标跨屏，键盘跟随。用 Mac 主控时，滚轮方向可以分开调。Finder 和 Nautilus 之间还能双向拖放文件夹。文件在电脑之间加密直传，无需账号或网盘。
+<p align="center"><strong>多台电脑，用起来像一台。</strong><br>Windows、macOS 和 Linux X11 共用一套键鼠和剪贴板。</p>
 
 <p align="center">
   <a href="https://fourques.github.io/InputBridge/index-zh.html#try">
-    <img src="docs/images/desk.jpg" alt="一条鼠标轨迹穿过 Windows、macOS 和 Linux X11 三块屏幕，点击进入交互演示" width="920">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/demo-zh.png">
+      <img src="docs/images/demo-zh.gif" alt="在 Mac 和 Linux 之间拖放图片、复制粘贴、跨屏打字，对比平滑和反向滚动" width="920">
+    </picture>
   </a>
 </p>
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="https://fourques.github.io/InputBridge/index-zh.html#try"><strong>在线体验</strong></a> ·
+  <a href="#开始使用">安装</a> ·
+  <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.2">下载与源码</a>
+</p>
 
-## 从一块屏幕到另一块
+InputBridge 是开源的局域网键鼠共享工具（软件 KVM）。各台电脑独立运行应用，文件加密直传，无需账号或网盘。
 
-| 场景 | 用法 |
-| --- | --- |
-| **跨屏操作** | Linux 工作站摆在 Mac 左边？把它排在左侧。鼠标往左移就能在工作站打字、拖选、滚动，往右移就回到 Mac。 |
-| **滚轮手感** | Mac 主控时，可[分开设置本机和跨屏方向](https://fourques.github.io/InputBridge/scrolling-zh.html)，上下、左右独立。Mac 还能调平滑滚动、速度、步长和缓动，保留触控板手感。 |
-| **跨机复制粘贴** | 在 Windows 复制一段文字，到 Mac 接着写。截图可以粘进聊天框，网页图片用「复制图片」。复制文件或整个文件夹，传完后在另一台粘贴，两边各留一份。 |
-| **跨屏拖放** | 把 Finder 里的照片拖到 Linux 的 Nautilus 目标目录，处理完再把整个文件夹拖回来。松手就能移回鼠标，接收屏显示进度，托盘「上次拖放明细」逐项记录保存结果和原件去向。 |
-
-「键鼠共享」包含文字剪贴板。「文件共享」负责图片、文件和文件夹，可单独开启。连接中断时，从托盘点「重新连接」。
-
-<details>
-<summary>查看 Finder 与 Nautilus 之间的拖放动图</summary>
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/handoff.png">
-  <img src="docs/images/handoff.gif" alt="把 Dawn.png 从 Finder 拖进 Linux 文件管理器，再拖回去" width="920">
-</picture>
-</details>
+- **[键鼠](https://fourques.github.io/InputBridge/index-zh.html#try-keys)**　鼠标移过屏幕边缘，就能在另一台电脑打字、拖选和滚动。
+- **[滚轮](https://fourques.github.io/InputBridge/index-zh.html#try-wheel)**　Mac 主控时，本机和跨屏方向分开调。平滑滚动只作用于本机鼠标，触控板手感不变。
+- **[剪贴板](https://fourques.github.io/InputBridge/screenshots-zh.html)**　文字、截图、文件和文件夹都能跨机粘贴。文字随键鼠共享，图片和文件可单独开启共享。
+- **[拖放](https://fourques.github.io/InputBridge/finder-nautilus-zh.html)**　从 Finder 拖到 Nautilus，或反向拖回。松手后即可回屏，接收端显示进度。
 
 ## 开始使用
 
 **[下载 Windows x64 安装包](https://github.com/Fourques/InputBridge/releases/download/v0.2.2/InputBridge-0.2.2-windows-x64.exe)** · [校验值与源码](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2)
 
-Windows 安装包未签名，按当前用户安装。Mac 与 Linux 请从源码构建桌面版。只传文件和图片可用 Python 或 Homebrew 文件版。
+Windows 安装包未签名，仅为当前用户安装。Mac 和 Linux 桌面版需从源码构建。
 
 | 系统 | 桌面版 | 只传文件和图片 |
 | --- | --- | --- |
@@ -46,9 +35,7 @@ Windows 安装包未签名，按当前用户安装。Mac 与 Linux 请从源码�
 | Linux · GNOME X11 | [构建 Linux 版](docs/Packaging.md#生成-linux-x11-开发包) | [Python](docs/Installation.md#先试文件和图片) |
 | Windows x64 | [Windows 安装与构建](docs/Windows.md) | [PowerShell](docs/Windows.md#file-sharing) |
 
-1. 按上表在各台电脑上安装。使用 [v0.2.2 源码](https://github.com/Fourques/InputBridge/releases/tag/v0.2.2)时，选择 `InputBridge-0.2.2-source.tar.gz`。
-2. 在可信局域网内用一次性邀请[配对设备](docs/Installation.md#首次连接)，开启需要的共享功能。
-3. 在主控电脑上按桌面位置[排列 2–8 台电脑](docs/MultiDevice.md)，其他电脑选择「跟随这台电脑的键鼠」。3–8 台布局仍属实验功能。
+在可信局域网内用一次性邀请[配对设备](docs/Installation.md#首次连接)。主控按桌面位置[排列屏幕](docs/MultiDevice.md)，其他电脑选择「跟随这台电脑的键鼠」。3–8 台布局仍属实验功能。
 
 <details>
 <summary><strong>查看应用界面与多机布局</strong></summary>
@@ -60,9 +47,11 @@ Windows 安装包未签名，按当前用户安装。Mac 与 Linux 请从源码�
 
 ## 复制还是移动？
 
-**复制粘贴会保留原件**，等接收完成后再粘贴。**在 Finder 和 Nautilus 之间拖放**时，目标确认保存后，源端可能会把相应原件移入废纸篓。只接收副本的应用会保留原件。明细显示「未确认」时请先核对两端。Windows 请用复制粘贴。Linux 原生拖放需要 X11，不支持 Wayland。
+**复制粘贴保留原件。** 传输完成后再粘贴。Windows 用这种方式传文件。
 
-**隐私提醒**　文件通过 TLS 加密传输，并核对配对时记录的证书指纹。文件和图片可能在粘贴前就传给**所有直接配对的设备**。键鼠共享也可能同步文字。复制敏感内容前，请关闭两个开关或退出应用。[安全与隐私](SECURITY.md)
+**拖放可以移动原件。** Finder 与 Nautilus（X11）之间，目标确认保存后，原件可能移入废纸篓。只接受副本的应用会保留原件。在托盘「上次拖放明细」逐项查看，遇到「未确认」请先核对两端。Wayland 暂不支持原生拖放。
+
+**[隐私](SECURITY.md)**　文件和图片可能在粘贴前发往所有直接配对的设备。复制敏感内容前，请关闭键鼠和文件共享或退出应用。
 
 [版本记录](docs/CHANGELOG.md) · [安装与配对](docs/Installation.md) · [参与项目](CONTRIBUTING.md) · [反馈问题](https://github.com/Fourques/InputBridge/issues)
 

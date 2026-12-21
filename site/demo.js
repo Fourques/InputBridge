@@ -94,7 +94,7 @@
       busy = false;
       both = keep;
       side = 1 - side;
-      paint(keep ? t('Copied. Both screens have a copy.', '已复制，两边都保留。') :
+      paint(keep ? t('Saved on both screens.', '两边各留一份') :
         t('Moved to ' + (side ? 'Linux' : 'Mac') + '. Try dragging it back.', '已移到 ' + (side ? 'Linux' : 'Mac') + '，可拖回。'));
       if (restoreFocus && (document.activeElement === document.body || document.activeElement === $('#play'))) {
         (keep ? $('#reset') : files[side]).focus({preventScroll:true});
@@ -107,7 +107,7 @@
     if (destination && (copied || armed)) transfer(copied);
     else if (!copied) {
       armed = true;
-      paint(t('Select the empty screen to move the file.', '点按另一块屏幕完成移动。'));
+      paint(t('Tap the other screen.', '点另一屏放下'));
       targets[1-side].focus({preventScroll:true});
     }
   }
@@ -315,13 +315,13 @@
   }
   function hint() {
     if (mode === 'keys') {
-      status.textContent = tour ? t('Your keyboard follows the pointer.', '鼠标跨屏，键盘跟随。') :
-        touch.matches ? t('Tap a screen, then type.', '轻点一块屏幕，试着输入。') :
-        t('Type, cross the edge and keep typing.', '打几个字，移到另一屏接着打。');
+      status.textContent = tour ? t('Your keyboard follows the pointer.', '鼠标跨屏，键盘跟随') :
+        touch.matches ? t('Tap a screen, then type.', '点屏幕打字') :
+        t('Type, then move across.', '移到另一屏，接着打字');
     } else if (mode === 'wheel') {
-      status.textContent = tour ? t('Smooth on Mac. Reversed on Linux.', '同一次滚动，Mac 平滑，Linux 反向。') :
-        touch.matches ? t('Swipe a screen or tap ↑ ↓.', '上下滑动屏幕，或点 ↑ ↓ 对比。') :
-        t('Scroll on either screen or use ↑ ↓.', '在任一屏滚动，或点 ↑ ↓ 对比。');
+      status.textContent = tour ? t('Smooth on Mac. Reversed on Linux.', 'Mac 平滑，Linux 反向') :
+        touch.matches ? t('Swipe a screen or tap ↑ ↓.', '上下滑动或点 ↑ ↓') :
+        t('Scroll or tap ↑ ↓.', '滚动鼠标或点 ↑ ↓');
     }
   }
   scenes.forEach(btn => { btn.onclick = () => select(btn.dataset.scene, true); });
@@ -409,7 +409,7 @@
     if (!scene && location.hash !== '#try') return;
     interrupt();
     select(scene?.dataset.scene || 'files');
-    if (mode === 'keys') status.textContent = t('Click a screen to start typing.', '点一下屏幕，开始输入。');
+    if (mode === 'keys') status.textContent = t('Click a screen to type.', '点屏幕打字');
   }
   window.addEventListener('hashchange', openExample);
   paint(initial);
