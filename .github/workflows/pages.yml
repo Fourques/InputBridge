@@ -1,13 +1,20 @@
 name: Publish bilingual website
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages.yml'
+      - 'site/**'
+      - 'scripts/build_site.py'
+      - 'docs/images/workspace*.png'
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: inputbridge-site-main
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -20,6 +27,20 @@ jobs:
       - run: python3 -m unittest discover -s tests -p test_site.py
       - run: node --check site/demo.js
       - run: python3 scripts/build_site.py
+      - name: Check published downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, runpy, subprocess
+          site = runpy.run_path('scripts/build_site.py')
+          release = json.loads(subprocess.check_output([
+              'gh', 'release', 'view', 'v' + site['RELEASE'], '--repo', os.environ['GITHUB_REPOSITORY'],
+              '--json', 'assets,isDraft,isPrerelease']))
+          links = {a['url'] for a in release['assets'] if a['size'] > 0}
+          if release['isDraft'] or release['isPrerelease'] or not {site['SOURCE'], site['WINDOWS']} <= links:
+              raise SystemExit('Publish the desktop installer and source before deploying the site')
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
