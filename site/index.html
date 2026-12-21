@@ -6,17 +6,30 @@
   <div class="actions"><a class="solid" href="#start">[[Get started|开始使用]]</a><a href="#try" id="play"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11L13 8Z"/></svg>[[See it in action|看演示]]</a></div>
 </section>
 <section id="try" aria-label="[[Interactive simulation|交互模拟]]">
-  <div class="desk">
+  <div class="scenes" role="group" aria-label="[[Choose a demo|选择演示]]">
+    <button data-scene="files" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2.5 7V5a1 1 0 0 1 1-1h6l2.5 3h8.5a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V7Zm0 3h19"/></svg>[[Files|文件]]</button>
+    <button id="try-keys" data-scene="keys" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.4m4 0h.4m4 0h.4m4 0h.4M5 12h.4m4 0h.4m4 0h.4m4 0h.4M8 15h8"/></svg>[[Input|键鼠]]</button>
+    <button id="try-wheel" data-scene="wheel" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="1.5" width="14" height="21" rx="7"/><path d="M12 6v4"/></svg>[[Scroll|滚轮]]</button>
+  </div>
+  <div class="desk" data-mode="files">
     <div class="device mac">
       <div class="screen" data-side="0"><div class="wall"></div>
         <button class="file" data-side="0" aria-label="[[Dawn.png on Mac. Drag or select.|Mac 上的 Dawn.png，拖动或选中]]"><span class="photo"></span><span>Dawn.png</span></button>
         <button class="target" hidden data-side="0" aria-label="[[Place on Mac|放到 Mac]]"></button>
+        <div class="editor" hidden>
+          <input type="text" maxlength="32" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Hello" aria-label="[[Type on Mac|在 Mac 上输入]]">
+        </div>
+        <div class="dial" hidden><div class="hours" aria-hidden="true"></div><output aria-live="off" aria-label="[[Mac time|Mac 时间]]"></output></div>
       </div><i></i>
     </div>
     <div class="device linux">
       <div class="screen" data-side="1"><div class="wall"></div>
         <button class="file" hidden data-side="1" aria-label="[[Dawn.png on Linux. Drag or select.|Linux 上的 Dawn.png，拖动或选中]]"><span class="photo"></span><span>Dawn.png</span></button>
         <button class="target" data-side="1" aria-label="[[Place on Linux|放到 Linux]]"></button>
+        <div class="editor" hidden>
+          <input type="text" maxlength="32" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="你好" aria-label="[[Type on Linux|在 Linux 上输入]]">
+        </div>
+        <div class="dial" hidden><div class="hours" aria-hidden="true"></div><output aria-live="off" aria-label="[[Linux time|Linux 时间]]"></output></div>
       </div><i></i>
     </div>
     <svg class="trail" viewBox="0 0 1000 338" aria-hidden="true" preserveAspectRatio="none"><path d="M334 153 Q475 23 638 140" stroke-dasharray="4 9" fill="none" stroke-linecap="round" stroke-width="2.5"/></svg>
@@ -27,9 +40,22 @@
   <div class="platforms"><span>macOS <small>Finder</small></span><span>Linux X11 <small>Nautilus</small></span></div>
   <div class="demoTools">
     <span id="status" role="status">[[Drag Dawn.png to the other screen.|试着把 Dawn.png 拖到另一块屏幕。]]</span>
-    <div><button id="copy">[[Copy|复制]]</button><button id="paste" disabled>[[Paste|粘贴]]</button><button id="reset" aria-label="[[Reset demo|重置演示]]" title="[[Reset demo|重置演示]]"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v6h6M4.5 10A8 8 0 1 1 6 18"/></svg></button></div>
+    <div class="controls">
+      <div id="fileTools"><button id="copy">[[Copy|复制]]</button><button id="paste" disabled>[[Paste|粘贴]]</button></div>
+      <div id="keyTools" hidden>
+        <button data-type="Hi">Hi</button><button data-type="你好">你好</button>
+        <button data-type="✦" aria-label="[[Star|星星]]">✦</button>
+        <button data-type="" aria-label="[[Backspace|退格]]">⌫</button>
+      </div>
+      <div id="wheelTools" hidden>
+        <button id="smooth" aria-pressed="true">[[Mac smooth|Mac 平滑]]</button>
+        <button id="reverse" aria-pressed="false">[[Reverse Linux|Linux 反向]]</button>
+        <button data-step="-1" aria-label="[[Scroll up|向上滚动]]">↑</button>
+        <button data-step="1" aria-label="[[Scroll down|向下滚动]]">↓</button>
+      </div>
+      <button id="reset" aria-label="[[Reset demo|重置演示]]" title="[[Reset demo|重置演示]]"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v6h6M4.5 10A8 8 0 1 1 6 18"/></svg></button></div>
   </div>
-  <p class="note">[[Browser demo only. Your files and clipboard stay untouched.|网页模拟演示，不读取你的文件或剪贴板。]]</p>
+  <p class="note">[[Local simulation only. No files or clipboard access.|仅在本页模拟，不读取文件或剪贴板。]]</p>
 </section>
 <section class="story" id="features">
   <div>

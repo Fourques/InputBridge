@@ -2,7 +2,7 @@
 <p align="center"><strong>多台电脑，用起来像一台。</strong><br>共用一套键鼠，跨机复制粘贴文字、图片和文件。</p>
 <p align="center">
   <a href="README.md">English</a> ·
-  <a href="https://fourques.github.io/InputBridge/index-zh.html#try"><strong>在线体验跨屏拖放</strong></a> ·
+  <a href="https://fourques.github.io/InputBridge/index-zh.html#try"><strong>在线体验键鼠、滚轮与拖放</strong></a> ·
   <a href="#开始使用">开始使用</a> ·
   <a href="https://github.com/Fourques/InputBridge/releases/tag/v0.2.2">下载与源码</a>
 </p>

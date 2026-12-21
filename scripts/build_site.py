@@ -52,8 +52,12 @@ def render(slug, zh):
         header,des,*rows = GUIDES[slug]
         title,intro = header[zh],des[zh]
         content = ''.join(f'<h2>{escape(r[zh])}</h2><p>{escape(r[2+zh])}</p>' for r in rows)
+        example = {'keyboard-mouse':'try-keys', 'scrolling':'try-wheel',
+                   'finder-nautilus':'try'}.get(slug)
+        preview = (f'<p class="preview"><a href="{home}#{example}">[[Try the demo|在线体验]] →</a></p>'
+                   if example else '')
         main = f'''<main><article><a href="{home}#guides">[[Guides|使用指南]]</a>
-        <h1>{escape(title)}</h1><p>{escape(intro)}</p>{content}
+        <h1>{escape(title)}</h1><p>{escape(intro)}</p>{preview}{content}
         <a class="solid" href="{home}#start">[[Set up InputBridge|开始使用 InputBridge]]</a></article>
         <section id="guides"><h2>[[More guides|更多指南]]</h2><div class="links">{links}</div></section></main>'''
         structured = {'@type':'TechArticle','headline':title,'description':intro,'url':canonical,'inLanguage':lang,

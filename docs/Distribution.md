@@ -18,7 +18,7 @@
 
 > 多台电脑，用起来像一台。InputBridge 让 Windows、macOS 和 Linux X11 共用一套键鼠。鼠标移过去，键盘就跟过去。文字、图片和文件都能跨机复制粘贴，Finder 和 Nautilus 之间还能双向拖放。用 Mac 主控时，可以分开调整本机和跨屏滚轮方向，单独开启本机平滑滚动。文件在局域网内加密直传，无需账号或网盘。
 
-**Demo** · [Try it in your browser](https://fourques.github.io/InputBridge/#try) · [在线体验跨屏拖放](https://fourques.github.io/InputBridge/index-zh.html#try)
+**Demo** · [Try it in your browser](https://fourques.github.io/InputBridge/#try) · [在线体验键鼠、滚轮与拖放](https://fourques.github.io/InputBridge/index-zh.html#try)
 
 | Field | Value |
 | --- | --- |
